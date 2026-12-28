@@ -52,10 +52,11 @@ export default {
 };
 ```
 
-To try it with a simulated match, and without the game:
+The folder [`ball-speed`](../examples/ball-speed) is a complete example. To try it
+with a simulated match, and without the game:
 
 ```sh
-baking dev path/to/baking-plugin-overlay path/to/my-plugin
+baking dev path/to/baking-plugin-overlay examples/ball-speed
 ```
 
 ## `mount(root, ctx)`
