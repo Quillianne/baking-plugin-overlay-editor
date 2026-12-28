@@ -1,0 +1,5 @@
+{
+  "name": "test.count",
+  "version": "1.0",
+  "data": { "count": { "type": "integer" } }
+}
