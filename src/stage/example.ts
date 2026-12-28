@@ -125,10 +125,14 @@ export class ExampleGame implements Game {
     const players = exampleState("playing", 0).match?.players ?? [];
     const scorer = players[Math.floor(Math.random() * players.length)] as Player;
     const assister = players.find((one) => one.team === scorer.team && one !== scorer);
-    const event: GameEvent = {
-      at: Date.now(),
-      matchKey: "example",
-      inReplay: false,
+    const common = { at: Date.now(), matchKey: "example", inReplay: false };
+    const stat = (name: string, one: Player): GameEvent => ({
+      ...common,
+      type: "statEarned",
+      data: { stat: name, label: name, player: ref(one), other: null },
+    });
+    const goal: GameEvent = {
+      ...common,
       type: "goalScored",
       data: {
         scorer: ref(scorer),
@@ -139,6 +143,10 @@ export class ExampleGame implements Game {
         location: { x: 0, y: 5120, z: 300 },
       },
     };
-    for (const listener of [...this.#events]) listener(event);
+    // The game also announces both players on their own.
+    const events = [goal, stat("Goal", scorer), ...(assister ? [stat("Assist", assister)] : [])];
+    for (const listener of [...this.#events]) {
+      for (const event of events) listener(event);
+    }
   }
 }
