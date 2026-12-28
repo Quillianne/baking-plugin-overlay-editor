@@ -128,6 +128,8 @@ const english = {
   drag: "drag",
   space: "Space",
   wheel: "wheel",
+  inGameHelp: "Drag the elements to move them.",
+  done: "Done",
   disconnected: "Connection to BakingCore lost. This page comes back by itself.",
 };
 
@@ -254,6 +256,8 @@ const french: Record<Key, string> = {
   drag: "glisser",
   space: "Espace",
   wheel: "molette",
+  inGameHelp: "Fais glisser les éléments pour les déplacer.",
+  done: "Terminé",
   disconnected: "Connexion à BakingCore perdue. Cette page revient toute seule.",
 };
 

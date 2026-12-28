@@ -18,12 +18,18 @@ import { History } from "./history.ts";
 import * as items from "./items.ts";
 import { inLanguage, t } from "./language.ts";
 
-const SAVE_AFTER = 250;
 const CLIPBOARD = "baking-overlay-items";
 
 export interface Definition {
   version: number;
   settings: Settings;
+}
+
+export interface EditorOptions {
+  /** Edits this scene and never opens another one. */
+  only?: string;
+  /** How long to wait for another change before saving, in milliseconds. */
+  saveAfter?: number;
 }
 
 export type Saving =
@@ -66,7 +72,10 @@ export class Editor {
   /** The scene as it was when the user started to drag something. */
   #before: Scene | undefined;
 
-  constructor(readonly baking: Baking) {
+  constructor(
+    readonly baking: Baking,
+    private readonly options: EditorOptions = {},
+  ) {
     baking.extensions<ElementEntry>(ELEMENTS, (offers) => (this.offers = offers));
     baking.watch<SceneSummary[]>(`${SCENES}/list`, (list) => void this.#listed(list));
   }
@@ -75,6 +84,7 @@ export class Editor {
 
   async #listed(list: SceneSummary[]): Promise<void> {
     this.scenes = list;
+    const { only } = this.options;
     const first = !this.loaded;
     this.loaded = true;
     const current = this.scene && list.find(({ id }) => id === this.scene?.id);
@@ -84,10 +94,13 @@ export class Editor {
       this.#take(undefined, 0);
       this.#opening = undefined;
     }
-    if (!this.scene && !this.#opening && list[0]) {
+    if (only) {
+      if (!this.scene && list.some(({ id }) => id === only)) await this.open(only);
+    } else if (!this.scene && !this.#opening && list[0]) {
       const last = first ? await this.baking.storage.get<string>("editor/scene") : undefined;
       await this.open(list.some(({ id }) => id === last) ? (last as string) : list[0].id);
-    } else if (current && current.revision > this.#revision && !this.#work && !this.#dirty) {
+    }
+    if (current && current.revision > this.#revision && !this.#work && !this.#dirty) {
       await this.reload();
     }
   }
@@ -100,7 +113,7 @@ export class Editor {
     // The user chose another one in the meantime.
     if (this.#opening !== id) return;
     this.#take(scene, revision);
-    void this.baking.storage.set("editor/scene", id);
+    if (!this.options.only) void this.baking.storage.set("editor/scene", id);
   }
 
   /** Forgets what was done here since another window saved the scene. */
@@ -243,7 +256,7 @@ export class Editor {
     if (this.saving.is === "conflict") return;
     this.saving = { is: "saving" };
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => void this.flush(), SAVE_AFTER);
+    this.#timer = setTimeout(() => void this.flush(), this.options.saveAfter ?? 250);
   }
 
   /** Saves right now what is left to save. */

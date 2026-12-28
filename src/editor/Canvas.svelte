@@ -24,6 +24,7 @@
     type Point,
   } from "./geometry.ts";
   import * as items from "./items.ts";
+  import { language } from "./language.ts";
   import { pictureUrl } from "./pictures.ts";
   import type { View } from "./view.svelte.ts";
 
@@ -32,8 +33,10 @@
     view: View;
     /** Changes when the scene gets a new address. */
     renewed: number;
+    /** Shows only the scene, which cannot be zoomed or moved around. */
+    fixed?: boolean;
   }
-  const { editor, view, renewed }: Props = $props();
+  const { editor, view, renewed, fixed = false }: Props = $props();
 
   /** Screen pixels before a press becomes a drag, and around lines that attract. */
   const STARTS = 4;
@@ -82,7 +85,8 @@
 
   async function address(id: string, _renewed: number): Promise<string> {
     const url = new URL(await editor.baking.pages.address(PAGE, id));
-    return `${url.pathname}${url.hash}&preview`;
+    const query = new URLSearchParams({ language });
+    return `${url.pathname}?${query}${url.hash}&preview`;
   }
 
   $effect(() => {
@@ -136,6 +140,8 @@
     let last: Point = { x: 0, y: 0 };
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // It must not also close the page or the selection.
+        event.preventDefault();
         editor.cancelDrag();
         stop(true);
       } else if (moved && ["Shift", "Alt"].includes(event.key)) {
@@ -177,7 +183,7 @@
     if (!scene) return;
     // Leaves the field being typed in.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (event.button === 1 || (event.button === 0 && spacePressed)) {
+    if (!fixed && (event.button === 1 || (event.button === 0 && spacePressed))) {
       event.preventDefault();
       pan(event);
     } else if (event.button === 0) {
@@ -327,6 +333,7 @@
 
   function wheel(event: WheelEvent): void {
     event.preventDefault();
+    if (fixed) return;
     if (event.ctrlKey || event.metaKey) {
       view.zoomBy(Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.002)), point(event));
     } else {
@@ -343,7 +350,7 @@
   function space(event: KeyboardEvent): void {
     const { target } = event;
     const typing = target instanceof HTMLElement && target.closest("input, textarea, select, button");
-    if (event.code !== "Space" || typing) return;
+    if (fixed || event.code !== "Space" || typing) return;
     event.preventDefault();
     spacePressed = event.type === "keydown";
   }
@@ -368,7 +375,7 @@
 <svelte:window onkeydown={space} onkeyup={space} onblur={() => (spacePressed = false)} />
 
 <div
-  class="area"
+  class={["area", fixed && "fixed"]}
   role="application"
   aria-label={scene?.name}
   bind:this={area}
@@ -381,13 +388,13 @@
 >
   {#if scene}
     <div
-      class="scene {backdropPicture ? '' : backdrop}"
+      class={["scene", !fixed && !backdropPicture && backdrop]}
       style:width="{scene.width}px"
       style:height="{scene.height}px"
       style:transform="translate({view.x}px, {view.y}px) scale({view.zoom})"
       style:--square="{12 / view.zoom}px"
     >
-      {#if backdropPicture}
+      {#if backdropPicture && !fixed}
         {#await pictureUrl(editor.baking, backdropPicture) then url}
           <img src={url} alt="" />
         {:catch}
@@ -464,6 +471,11 @@
     transform-origin: 0 0;
     background: #20242b;
     box-shadow: 0 0 0 1px var(--line);
+  }
+  .fixed,
+  .fixed .scene {
+    background: none;
+    box-shadow: none;
   }
   .grid {
     background: repeating-conic-gradient(#9a9a9a 0 25%, #bdbdbd 0 50%) 0 0 / calc(var(--square) * 2)
