@@ -22,7 +22,7 @@ export const test = base.extend<{ app: App; editor: EditorPage }>({
   app: async ({}, use) => {
     const home = await mkdtemp(join(tmpdir(), "baking-overlay-"));
     const plugins = [folder("../.."), folder("../../examples/ball-speed"), folder("fixtures/troubles")];
-    const child = spawn(process.env.BAKING ?? "baking", ["dev", "--port", "0", ...plugins], {
+    const child = spawn(process.env.BAKING ?? "baking", ["dev", "--port", "0", "--speed", "4", ...plugins], {
       env: { ...process.env, HOME: home, USERPROFILE: home },
     });
     let output = "";
@@ -46,8 +46,11 @@ export const test = base.extend<{ app: App; editor: EditorPage }>({
     } finally {
       if (child.pid !== undefined && child.exitCode === null) {
         const stopped = new Promise((resolve) => child.once("exit", resolve));
+        // `baking dev` misses a signal that comes while it is busy.
+        const insist = setInterval(() => child.kill("SIGINT"), 500);
         child.kill("SIGINT");
         await stopped;
+        clearInterval(insist);
       }
       await rm(home, { recursive: true, force: true });
     }

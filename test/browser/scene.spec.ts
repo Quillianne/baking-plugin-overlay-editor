@@ -10,7 +10,8 @@ test("the page for OBS follows the match and the editor", async ({ editor, page,
   const obs = await context.newPage();
   await obs.goto(address);
   const item = obs.locator(".item");
-  await expect(item).toContainText(/[1-9]\d* ?km\/h/);
+  // The ball does not move during the countdown.
+  await expect(item).toContainText(/[1-9]\d* ?km\/h/, { timeout: 15_000 });
   await expect(obs.locator("body")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
@@ -25,12 +26,14 @@ test("the page for OBS follows the match and the editor", async ({ editor, page,
   await page.getByRole("button", { name: "Add to OBS" }).click();
   await page.getByRole("button", { name: "Make a new address" }).click();
   await expect(field).not.toHaveValue(address);
-  await obs.goto("about:blank");
-  await obs.goto(address);
-  await expect(obs.locator(".item")).toHaveCount(0);
-  await obs.goto(await field.inputValue());
-  await obs.reload();
-  await expect(obs.locator(".item")).toHaveCount(1);
+  const old = await context.newPage();
+  const refused = old.waitForEvent("pageerror");
+  await old.goto(address);
+  await refused;
+  await expect(old.locator(".item")).toHaveCount(0);
+  const renewed = await context.newPage();
+  await renewed.goto(await field.inputValue());
+  await expect(renewed.locator(".item")).toHaveCount(1);
   // The editor goes on with the new address.
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await expect(editor.items).toHaveCount(1);
