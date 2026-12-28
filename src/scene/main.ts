@@ -1,0 +1,103 @@
+/**
+ * The page opened by OBS. The editor uses it too, in a frame, and then says what
+ * to show: this way, what users see while editing is what they get.
+ */
+
+import { connect, type Baking } from "@bakingcore/sdk";
+import type { ElementEntry } from "@bakingcore/overlay";
+import { ELEMENTS, SCENES, type Picture, type Scene, type SceneSummary } from "../shared/scene.ts";
+import { ExampleGame } from "../stage/example.ts";
+import { RealGame, SwitchableGame } from "../stage/game.ts";
+import { Stage } from "../stage/stage.ts";
+import type { FromFrame, ToFrame } from "./preview.ts";
+import "./scene.css";
+
+const options = new URLSearchParams(location.hash.slice(1));
+const preview = options.has("preview") && window.parent !== window;
+
+/** Pictures come through the connection, since only the `web` folder is served. */
+function pictures(baking: Baking): (id: string) => Promise<string> {
+  const known = new Map<string, Promise<string>>();
+  return (id) => {
+    let address = known.get(id);
+    if (!address) {
+      address = baking
+        .call<Picture>(`${SCENES}/picture`, { id })
+        .then(({ type, data }) => fetch(`data:${type};base64,${data}`))
+        .then(async (answer) => URL.createObjectURL(await answer.blob()));
+      // Another attempt is possible later.
+      address.catch(() => known.delete(id));
+      known.set(id, address);
+    }
+    return address;
+  };
+}
+
+const baking = await connect();
+const real = new RealGame(baking);
+const game = new SwitchableGame(real);
+const tell = (message: FromFrame) => window.parent.postMessage(message, location.origin);
+
+const stage = new Stage({
+  root: document.getElementById("stage") as HTMLElement,
+  game,
+  language: navigator.language,
+  preview,
+  // With the rights of the plugin that offers the element.
+  watch: (plugin, item, listener) => baking.watch(item, listener, { for: plugin }),
+  call: (plugin, item, input) => baking.call(item, input, { for: plugin }),
+  picture: pictures(baking),
+  ...(preview && {
+    onStatus: (item, status) => tell({ type: "status", item, status }),
+    onDefinition: (element, { version = 1, props = {} }) =>
+      // Only plain data can be sent.
+      tell({ type: "definition", element, version, settings: JSON.parse(JSON.stringify(props)) }),
+    onMigrated: (item, version, props) => tell({ type: "migrated", item, version, props }),
+  }),
+});
+baking.extensions<ElementEntry>(ELEMENTS, (entries) => stage.offer(entries));
+
+if (preview) followEditor();
+else followSaved();
+
+function followEditor(): void {
+  const example = new ExampleGame();
+  window.addEventListener("message", ({ source, origin, data }: MessageEvent<ToFrame>) => {
+    if (source !== window.parent || origin !== location.origin) return;
+    switch (data.type) {
+      case "show":
+        stage.show(data.scene);
+        break;
+      case "source":
+        if (data.source !== "game") example.moment = data.source;
+        game.use(data.source === "game" ? real : example);
+        break;
+      case "goal":
+        example.score();
+        break;
+    }
+  });
+  tell({ type: "hello" });
+}
+
+function followSaved(): void {
+  let shown: string | undefined;
+  baking.watch<SceneSummary[]>(`${SCENES}/list`, async (list) => {
+    const summary = list.find(({ id }) => id === baking.variant);
+    const version = summary && `${summary.id} ${summary.revision}`;
+    if (version === shown) return;
+    shown = version;
+    if (!summary) {
+      stage.show(undefined);
+      return;
+    }
+    try {
+      const { scene } = await baking.call<{ scene: Scene }>(`${SCENES}/read`, { id: summary.id });
+      // Several saves in a row: only the last one matters.
+      if (version === shown) stage.show(scene);
+    } catch (error) {
+      if (version === shown) shown = undefined;
+      baking.log.error(`the scene cannot be read: ${String(error)}`);
+    }
+  });
+}
