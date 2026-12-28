@@ -8,6 +8,7 @@
   import { exportScene, readScene } from "./exchange.ts";
   import Icon from "./Icon.svelte";
   import Inspector from "./Inspector.svelte";
+  import { shortcut } from "./keys.ts";
   import { t } from "./language.ts";
   import Layers from "./Layers.svelte";
   import Obs from "./Obs.svelte";
@@ -65,26 +66,17 @@
     if (dialog || !editor.scene || event.defaultPrevented) return;
     if (event.key === "Escape") menu = false;
     if (typing(event.target)) return;
-    const action = event.ctrlKey || event.metaKey ? shortcut(event) : simpleKey(event);
+    const action = look(event) ?? shortcut(editor, event);
     if (!action) return;
     event.preventDefault();
     action();
   }
 
-  function shortcut({ key, shiftKey }: KeyboardEvent): (() => void) | undefined {
-    switch (key.toLowerCase()) {
-      case "z":
-        return () => (shiftKey ? editor.redo() : editor.undo());
-      case "y":
-        return () => editor.redo();
-      case "a":
-        return () => editor.selectAll();
-      case "d":
-        return () => editor.duplicate();
-      case "g":
-        return () => (shiftKey ? editor.ungroup() : editor.group());
-      case "s":
-        return () => void editor.flush();
+  /** The keys that change what is on screen, and not the scene. */
+  function look({ key, ctrlKey, metaKey }: KeyboardEvent): (() => void) | undefined {
+    if (key === "Escape") return () => editor.select([]);
+    if (!ctrlKey && !metaKey) return undefined;
+    switch (key) {
       case "0":
         return () => editor.scene && view.fit(editor.scene);
       case "+":
@@ -92,29 +84,6 @@
         return () => view.zoomBy(1.25);
       case "-":
         return () => view.zoomBy(0.8);
-    }
-  }
-
-  function simpleKey({ key, shiftKey }: KeyboardEvent): (() => void) | undefined {
-    const step = shiftKey ? 10 : 1;
-    switch (key) {
-      case "ArrowLeft":
-        return () => editor.nudge(-step, 0);
-      case "ArrowRight":
-        return () => editor.nudge(step, 0);
-      case "ArrowUp":
-        return () => editor.nudge(0, -step);
-      case "ArrowDown":
-        return () => editor.nudge(0, step);
-      case "Delete":
-      case "Backspace":
-        return () => editor.remove();
-      case "Escape":
-        return () => editor.select([]);
-      case "PageUp":
-        return () => editor.reorder(shiftKey ? "front" : "forward");
-      case "PageDown":
-        return () => editor.reorder(shiftKey ? "back" : "backward");
     }
   }
 
