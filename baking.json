@@ -24,7 +24,8 @@
       "kind": "scene",
       "title": "Overlay",
       "file": "scene.html",
-      "editor": "editor"
+      "editor": "editor",
+      "onlyVariants": true
     }
   },
   "extends": [
