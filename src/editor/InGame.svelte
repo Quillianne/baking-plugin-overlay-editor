@@ -4,6 +4,7 @@
    * has the size of the game, and the scene is where the player sees it.
    */
   import type { Baking } from "@bakingcore/sdk";
+  import Bar from "./Bar.svelte";
   import Canvas from "./Canvas.svelte";
   import { Editor } from "./editor.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -63,7 +64,7 @@
 <Canvas {editor} {view} renewed={0} fixed />
 
 {#if editor.scene}
-  <div class={["bar", above && "above"]}>
+  <Bar {above}>
     {#if saving.is === "conflict"}
       <span role="alert">{t("changedElsewhere")}</span>
       <button onclick={() => editor.keepMine()}>{t("keepMine")}</button>
@@ -77,31 +78,5 @@
       <button class="quiet" title={t("redo")} aria-label={t("redo")} disabled={!editor.canRedo} onclick={() => editor.redo()}><Icon name="redo" /></button>
     {/if}
     <button class="main" onclick={done}>{t("done")}</button>
-  </div>
+  </Bar>
 {/if}
-
-<style>
-  :global(html.in-game),
-  :global(html.in-game body) {
-    background: transparent;
-  }
-  .bar {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    max-width: calc(100vw - 32px);
-    padding: 8px 8px 8px 16px;
-    transform: translateX(-50%);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-    box-shadow: 0 8px 24px #0006;
-  }
-  .above {
-    top: 24px;
-    bottom: auto;
-  }
-</style>
