@@ -68,3 +68,14 @@ test("moves elements above the game, exactly where the scene shows them", async 
   await game.close();
   await closed;
 });
+
+test("does not hide the game when no scene exists", async ({ app, page }) => {
+  const url = new URL(app.editor);
+  url.search = "?language=en&inGame=scene";
+  await page.goto(url.href);
+  await expect(page.getByText("No scene yet.")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.evaluate(() => (window.close = () => document.title = "closed"));
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveTitle("closed");
+});
