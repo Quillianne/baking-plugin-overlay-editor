@@ -1,0 +1,65 @@
+{
+  "name": "baking.overlay",
+  "version": "1.0",
+  "description": "Visual elements that an overlay can show.",
+  "points": {
+    "elements": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One kind of element, drawn by a JavaScript module.",
+      "type": "object",
+      "required": ["id", "title", "module", "size"],
+      "properties": {
+        "id": {
+          "description": "Unique within the plugin. Saved scenes refer to it, so it must never change.",
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+        },
+        "title": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "module": {
+          "description": "The module, relative to the `web` folder of the plugin.",
+          "$ref": "#/$defs/file",
+          "pattern": "\\.m?js$"
+        },
+        "icon": {
+          "description": "A picture for the list of elements, relative to the `web` folder.",
+          "$ref": "#/$defs/file",
+          "pattern": "\\.(svg|png|webp)$"
+        },
+        "size": {
+          "description": "The size of a new element, in pixels of the scene.",
+          "type": "object",
+          "required": ["width", "height"],
+          "properties": {
+            "width": { "$ref": "#/$defs/length" },
+            "height": { "$ref": "#/$defs/length" }
+          }
+        },
+        "keepRatio": {
+          "description": "Resizing keeps the proportions.",
+          "type": "boolean"
+        }
+      },
+      "$defs": {
+        "text": {
+          "description": "A text, or one per language with at least English.",
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "required": ["en"],
+              "propertyNames": { "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$" },
+              "additionalProperties": { "type": "string", "minLength": 1 }
+            }
+          ]
+        },
+        "file": {
+          "type": "string",
+          "maxLength": 512,
+          "not": { "pattern": "(^/)|(^|/)\\.\\.?(/|$)|[\\\\:?#]" }
+        },
+        "length": { "type": "number", "minimum": 1, "maximum": 16384 }
+      }
+    }
+  }
+}

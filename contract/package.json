@@ -1,0 +1,19 @@
+{
+  "name": "@bakingcore/overlay",
+  "version": "1.0.0",
+  "description": "Write elements for BakingCore overlays",
+  "license": "MIT",
+  "author": "Quillianne",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": ["index.js", "index.d.ts", "overlay.json"],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@bakingcore/sdk": ">=0.1.0"
+  }
+}
