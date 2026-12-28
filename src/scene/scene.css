@@ -8,6 +8,7 @@ body {
 #stage {
   position: relative;
   overflow: hidden;
+  transform-origin: 0 0;
 }
 
 .item {

@@ -6,6 +6,7 @@
 import { connect, type Baking } from "@bakingcore/sdk";
 import type { ElementEntry } from "@bakingcore/overlay";
 import { ELEMENTS, SCENES, type Picture, type Scene, type SceneSummary } from "../shared/scene.ts";
+import { fit } from "../shared/fit.ts";
 import { ExampleGame } from "../stage/example.ts";
 import { RealGame, SwitchableGame } from "../stage/game.ts";
 import { Stage } from "../stage/stage.ts";
@@ -38,10 +39,11 @@ const real = new RealGame(baking);
 const game = new SwitchableGame(real);
 const tell = (message: FromFrame) => window.parent.postMessage(message, location.origin);
 
+const root = document.getElementById("stage") as HTMLElement;
 const stage = new Stage({
-  root: document.getElementById("stage") as HTMLElement,
+  root,
   game,
-  language: navigator.language,
+  language: new URLSearchParams(location.search).get("language") ?? navigator.language,
   preview,
   // With the rights of the plugin that offers the element.
   watch: (plugin, item, listener) => baking.watch(item, listener, { for: plugin }),
@@ -81,6 +83,15 @@ function followEditor(): void {
 }
 
 function followSaved(): void {
+  // At its own size in OBS, and at the size of the game above it.
+  let size: { width: number; height: number } | undefined;
+  const place = () => {
+    if (!size) return;
+    const { zoom, x, y } = fit(size, { width: innerWidth, height: innerHeight });
+    root.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  };
+  window.addEventListener("resize", place);
+
   let shown: string | undefined;
   baking.watch<SceneSummary[]>(`${SCENES}/list`, async (list) => {
     const summary = list.find(({ id }) => id === baking.variant);
@@ -94,7 +105,10 @@ function followSaved(): void {
     try {
       const { scene } = await baking.call<{ scene: Scene }>(`${SCENES}/read`, { id: summary.id });
       // Several saves in a row: only the last one matters.
-      if (version === shown) stage.show(scene);
+      if (version !== shown) return;
+      size = scene;
+      place();
+      stage.show(scene);
     } catch (error) {
       if (version === shown) shown = undefined;
       baking.log.error(`the scene cannot be read: ${String(error)}`);

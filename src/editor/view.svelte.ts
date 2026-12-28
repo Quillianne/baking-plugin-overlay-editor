@@ -1,10 +1,10 @@
 /** Which part of the scene is on screen, and how large. */
 
+import { fit } from "../shared/fit.ts";
 import type { Point } from "./geometry.ts";
 
 const SMALLEST = 0.05;
 const LARGEST = 8;
-const MARGIN = 32;
 
 export class View {
   zoom = $state(1);
@@ -14,6 +14,8 @@ export class View {
   height = $state(0);
   /** Follows the size of the window until the user zooms or moves. */
   fitted = $state(true);
+
+  constructor(private readonly options = { margin: 32, largest: 1 }) {}
 
   toScene(point: Point): Point {
     return { x: (point.x - this.x) / this.zoom, y: (point.y - this.y) / this.zoom };
@@ -25,14 +27,10 @@ export class View {
 
   fit(scene: { width: number; height: number }): void {
     if (this.width === 0 || this.height === 0) return;
-    const zoom = Math.min(
-      (this.width - 2 * MARGIN) / scene.width,
-      (this.height - 2 * MARGIN) / scene.height,
-      1,
-    );
+    const { zoom, x, y } = fit(scene, this, this.options);
     this.zoom = Math.max(SMALLEST, zoom);
-    this.x = Math.round((this.width - scene.width * this.zoom) / 2);
-    this.y = Math.round((this.height - scene.height * this.zoom) / 2);
+    this.x = x;
+    this.y = y;
     this.fitted = true;
   }
 
