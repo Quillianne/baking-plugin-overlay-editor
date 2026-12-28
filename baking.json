@@ -23,7 +23,8 @@
     "scene": {
       "kind": "scene",
       "title": "Overlay",
-      "file": "scene.html"
+      "file": "scene.html",
+      "editor": "editor"
     }
   },
   "extends": [
