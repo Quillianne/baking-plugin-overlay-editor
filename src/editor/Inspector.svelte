@@ -1,0 +1,240 @@
+<script lang="ts">
+  /** What can be changed: the selected items or, without any, the scene. */
+  import type { Setting } from "@bakingcore/overlay";
+  import { moments, pictureId, type Item, type Moment } from "../shared/scene.ts";
+  import { isShown } from "../shared/settings.ts";
+  import type { Editor } from "./editor.svelte.ts";
+  import Field from "./Field.svelte";
+  import { tidyAngle, type Side } from "./geometry.ts";
+  import Icon, { type IconName } from "./Icon.svelte";
+  import type { Direction } from "./items.ts";
+  import { inLanguage, t } from "./language.ts";
+  import NumberField from "./NumberField.svelte";
+  import PictureField from "./PictureField.svelte";
+
+  const { editor }: { editor: Editor } = $props();
+
+  const selected = $derived(editor.selected);
+  /** Its values are the ones shown when several items are selected. */
+  const first = $derived(selected[0]);
+  const alone = $derived(selected.length === 1);
+  const frozen = $derived(editor.editable.size === 0);
+  const alike = $derived(
+    selected.every((i) => i.plugin === first?.plugin && i.element === first.element),
+  );
+  const status = $derived(first && editor.statuses[first.id]);
+  const definition = $derived(first && alike ? editor.definitionOf(first) : undefined);
+  const values = $derived(first ? editor.valuesOf(first) : {});
+
+  /** Settings under their titles, in the order of their first appearance. */
+  const groups = $derived.by(() => {
+    const found = new Map<string, [string, Setting][]>();
+    for (const [name, setting] of Object.entries(definition?.settings ?? {})) {
+      if (!isShown(setting, values)) continue;
+      const title = setting.group ? inLanguage(setting.group) : "";
+      found.set(title, [...(found.get(title) ?? []), [name, setting]]);
+    }
+    return [...found];
+  });
+
+  const sides: Side[] = ["left", "centre", "right", "top", "middle", "bottom"];
+  const directions: Direction[] = ["front", "forward", "backward", "back"];
+
+  const place = (change: Partial<Item>) =>
+    editor.edit((item) => ({ ...item, ...change }), Object.keys(change).join());
+
+  function during(moment: Moment, on: boolean) {
+    const now = new Set(first?.during ?? moments);
+    if (on) now.add(moment);
+    else now.delete(moment);
+    place({ during: moments.filter((one) => now.has(one)) });
+  }
+
+  const BACKDROPS = ["dark", "light", "grid"] as const;
+</script>
+
+{#snippet tool(icon: IconName, label: string, action: () => void, disabled = false)}
+  <button class="quiet" title={label} aria-label={label} {disabled} onclick={action}>
+    <Icon name={icon} />
+  </button>
+{/snippet}
+
+{#if first}
+  <section>
+    <h2>{alone ? editor.titleOf(first) : t("selected", { n: selected.length })}</h2>
+    {#if alone && status?.is === "missing"}
+      <p class="notice">{t("missingHelp", { plugin: first.plugin })}</p>
+    {:else if alone && status?.is === "failed"}
+      <p class="notice">{t("failed", { message: status.message })}</p>
+    {/if}
+    <div class="tools" role="toolbar" aria-label={t("align")}>
+      {#each sides as side (side)}
+        {@render tool(side, `${t("align")}: ${t(side)}`, () => editor.align(side), frozen)}
+      {/each}
+      {#if selected.length > 2}
+        {@render tool("spreadX", t("spreadX"), () => editor.distribute("x"), frozen)}
+        {@render tool("spreadY", t("spreadY"), () => editor.distribute("y"), frozen)}
+      {/if}
+    </div>
+    <div class="tools" role="toolbar" aria-label={t("order")}>
+      {#each directions as direction (direction)}
+        {@render tool(direction, t(direction), () => editor.reorder(direction))}
+      {/each}
+      {@render tool("copy", t("duplicate"), () => editor.duplicate())}
+      {#if first.group && selected.every(({ group }) => group === first.group)}
+        {@render tool("ungroup", t("ungroup"), () => editor.ungroup())}
+      {:else if !alone}
+        {@render tool("group", t("group"), () => editor.group())}
+      {/if}
+      {@render tool("trash", t("delete"), () => editor.remove(), frozen)}
+    </div>
+  </section>
+
+  <section>
+    <h3>{t("position")}</h3>
+    <div class="pair">
+      {#if alone}
+        <NumberField label="X" prefix="X" value={first.x} disabled={frozen} onchange={(x) => place({ x })} />
+        <NumberField label="Y" prefix="Y" value={first.y} disabled={frozen} onchange={(y) => place({ y })} />
+      {/if}
+      <NumberField label={t("width")} prefix={t("width").slice(0, 1)} min={1} max={16384} value={first.width} disabled={frozen} onchange={(width) => place({ width })} />
+      <NumberField label={t("height")} prefix={t("height").slice(0, 1)} min={1} max={16384} value={first.height} disabled={frozen} onchange={(height) => place({ height })} />
+      <div class="field">
+        <span class="soft">{t("rotation")}</span>
+        <NumberField label={t("rotation")} unit="°" value={first.rotation ?? 0} disabled={frozen} onchange={(angle) => place({ rotation: tidyAngle(angle) })} />
+      </div>
+      <div class="field">
+        <span class="soft">{t("opacity")}</span>
+        <NumberField label={t("opacity")} unit="%" min={0} max={100} value={(first.opacity ?? 1) * 100} disabled={frozen} onchange={(percent) => place({ opacity: percent / 100 })} />
+      </div>
+    </div>
+  </section>
+
+  {#each groups as [title, settings] (title)}
+    <section>
+      {#if title}<h3>{title}</h3>{/if}
+      {#each settings as [name, setting] (name)}
+        <Field
+          {editor}
+          {name}
+          {setting}
+          value={values[name]}
+          disabled={frozen}
+          onchange={(value) => editor.setProp(name, value)}
+        />
+      {/each}
+    </section>
+  {/each}
+
+  <section>
+    <h3>{t("visible")}</h3>
+    <select
+      aria-label={t("visible")}
+      disabled={frozen}
+      value={first.during ? "sometimes" : "always"}
+      onchange={(event) =>
+        place({ during: event.currentTarget.value === "always" ? undefined : ["countdown", "playing", "goal"] })}
+    >
+      <option value="always">{t("always")}</option>
+      <option value="sometimes">{t("sometimes")}</option>
+    </select>
+    {#if first.during}
+      <div class="pair">
+        {#each moments as moment (moment)}
+          <label class="row">
+            <input
+              type="checkbox"
+              disabled={frozen}
+              checked={first.during.includes(moment)}
+              onchange={(event) => during(moment, event.currentTarget.checked)}
+            />
+            {t(moment)}
+          </label>
+        {/each}
+      </div>
+    {/if}
+  </section>
+{:else if editor.scene}
+  {const scene = $derived(editor.scene)}
+  <section>
+    <h2>{t("scene")}</h2>
+    <label class="field">
+      {t("name")}
+      <input
+        type="text"
+        maxlength="100"
+        value={scene.name}
+        oninput={(event) => {
+          const name = event.currentTarget.value.trim();
+          if (name) editor.change({ name }, "name");
+        }}
+        onblur={(event) => (event.currentTarget.value = editor.scene?.name ?? "")}
+      />
+    </label>
+    <div class="field">
+      {t("size")}
+      <div class="pair">
+        <NumberField label={t("width")} prefix={t("width").slice(0, 1)} unit="px" min={16} max={16384} value={scene.width} onchange={(width) => editor.change({ width: Math.round(width) }, "width")} />
+        <NumberField label={t("height")} prefix={t("height").slice(0, 1)} unit="px" min={16} max={16384} value={scene.height} onchange={(height) => editor.change({ height: Math.round(height) }, "height")} />
+      </div>
+    </div>
+  </section>
+  <section>
+    <h3>{t("backdrop")}</h3>
+    <p class="soft">{t("backdropHelp")}</p>
+    <select
+      aria-label={t("backdrop")}
+      value={pictureId(scene.backdrop) ? "picture" : (scene.backdrop ?? "dark")}
+      onchange={(event) => editor.change({ backdrop: event.currentTarget.value })}
+    >
+      {#each BACKDROPS as backdrop (backdrop)}
+        <option value={backdrop}>{t(backdrop)}</option>
+      {/each}
+      {#if pictureId(scene.backdrop)}<option value="picture">{t("picture")}</option>{/if}
+    </select>
+    <PictureField
+      {editor}
+      label={t("backdrop")}
+      value={scene.backdrop ?? ""}
+      onchange={(value) => editor.change({ backdrop: value || undefined })}
+    />
+  </section>
+{/if}
+
+<style>
+  section {
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  section:last-child {
+    border-bottom: 0;
+  }
+  h2 {
+    overflow-wrap: anywhere;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -7px;
+  }
+  .tools button {
+    min-width: 31px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field {
+    display: grid;
+    gap: 4px;
+  }
+  .notice {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    overflow-wrap: anywhere;
+  }
+</style>
