@@ -1,0 +1,156 @@
+# Write an element
+
+An element is something users place in an overlay: a score, a clock, a logo. Any
+plugin can offer some. It needs no process, only a JavaScript module and an entry
+in `baking.json`:
+
+```json
+{
+  "id": "example.speed",
+  "name": "Speed",
+  "version": "1.0.0",
+  "api": 1,
+  "author": "Me",
+  "license": "MIT",
+  "uses": { "baking.overlay": "1.0" },
+  "extends": [
+    {
+      "point": "baking.overlay@1/elements",
+      "entry": {
+        "id": "ball",
+        "title": { "en": "Ball speed", "fr": "Vitesse de la balle" },
+        "module": "ball.js",
+        "size": { "width": 240, "height": 80 }
+      }
+    }
+  ]
+}
+```
+
+`module` is relative to the `web` folder of the plugin. The other fields are
+described in [`overlay.json`](../contract/overlay.json). Never change the `id` of
+an element: saved scenes refer to it.
+
+`web/ball.js`:
+
+```js
+export default {
+  props: {
+    tint: { type: "color", default: "#ffffff", label: "Colour" },
+  },
+  mount(root, ctx) {
+    const text = document.createElement("strong");
+    root.append(text);
+    const paint = ({ tint }) => (text.style.color = tint);
+    paint(ctx.props);
+
+    ctx.game.onState(({ match }) => {
+      text.textContent = match ? Math.round(match.ball.speed) : "";
+    });
+    return { update: paint };
+  },
+};
+```
+
+To try it with a simulated match, and without the game:
+
+```sh
+baking dev path/to/baking-plugin-overlay path/to/my-plugin
+```
+
+## `mount(root, ctx)`
+
+`root` is a shadow root: styles inside it reach nothing else, and those of others
+do not reach it. It fills a box whose size the user chooses, so prefer sizes that
+follow it, such as `100%` or the `cqw` and `cqh` units, which are relative to the
+box. Any framework can draw in it.
+
+| `ctx` | |
+| --- | --- |
+| `props`, `size` | Current settings and size |
+| `game.onState(listener, { maxRate })` | State of the game, at most 30 times per second by default |
+| `game.onEvent(listener)` | Goals, saves, end of the match... |
+| `watch(item, listener)` | Value published by a plugin, such as `example.goals@1/count` |
+| `call(item, input)` | Calls a function of a plugin, if it is open to scenes |
+| `baseUrl` | Address of the `web` folder of the plugin |
+| `language` | Language of the app |
+| `preview` | `true` in the editor |
+| `signal` | Aborted when the element goes away, to stop timers and requests |
+
+What comes from `ctx` stops by itself when the element goes away.
+
+`mount` returns, if needed, an object with:
+
+- `update(props)`: the user changed a setting. Without it, the element is mounted
+  again each time.
+- `resize(size)`: only useful when CSS is not enough.
+- `destroy()`: the element goes away.
+
+It may also return a promise of this object.
+
+A plugin that uses `watch` or `call` mentions the contract in the `uses` field of
+its `baking.json`. An `examples` field in the module gives values to show in the
+editor when there are none:
+
+```js
+examples: { "example.goals@1/count": { blue: 2, orange: 1 } },
+```
+
+Some values are hidden from players, such as the boost of others. Always handle
+a value that is missing.
+
+## Settings
+
+The editor shows a field for each setting in `props`.
+
+| Type | Value | Its own options |
+| --- | --- | --- |
+| `color` | `#rrggbb` or `#rrggbbaa` | |
+| `text` | Text | `multiline`, `placeholder` |
+| `number` | Number | `min`, `max`, `step`, `unit` |
+| `toggle` | `true` or `false` | |
+| `choice` | One value of `options` | `options: [{ value, label }]` |
+| `choices` | Some values of `options`, in the user's order | `options: [{ value, label }]` |
+| `image` | Address of a picture, or `""` | |
+| `font` | Value for `font-family` | |
+
+All of them have a `default`, and accept `label`, `help`, `group` (a title above
+several settings) and `when`, which shows the setting only if others have some
+values: `when: { showLogo: true }`.
+
+Texts shown to users can be given per language, with at least English:
+`{ en: "Colour", fr: "Couleur" }`.
+
+You can add a setting at any time: saved scenes get its default. When a setting is
+renamed or changes meaning, raise `version` and convert the old values:
+
+```js
+version: 2,
+migrate(values, from) {
+  if (from < 2) values.tint = values.colour;
+  return values;
+},
+```
+
+## With TypeScript
+
+The `contract` folder of this repository is the package `@bakingcore/overlay`. It
+holds the types, and shorthands that give each setting its type:
+
+```ts
+import { choice, color, defineElement } from "@bakingcore/overlay";
+
+export default defineElement({
+  props: {
+    tint: color("#ffffff", { label: "Colour" }),
+    unit: choice("kmh", { kmh: "km/h", mph: "mph" }, { label: "Unit" }),
+  },
+  mount(root, { props }) {
+    // props.unit is "kmh" or "mph".
+  },
+});
+```
+
+It is under the MIT licence, and not on npm yet: install it from its folder.
+Browsers do not find packages by name, so bundle your module, for example with
+esbuild or Vite. Keep the name of the file the same from one version to the next.
