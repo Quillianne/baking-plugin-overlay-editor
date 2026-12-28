@@ -6,5 +6,74 @@
   "description": "Build overlays with the mouse and show them in OBS or above the game.",
   "author": "Quillianne",
   "license": "GPL-3.0-or-later",
-  "provides": ["contract/overlay.json"]
+  "provides": [
+    "contract/overlay.json",
+    "contract/scenes.json"
+  ],
+  "logic": {
+    "node": "dist/main.js"
+  },
+  "web": "dist/web",
+  "pages": {
+    "editor": {
+      "kind": "panel",
+      "title": "Overlays",
+      "file": "editor.html"
+    },
+    "scene": {
+      "kind": "scene",
+      "title": "Overlay",
+      "file": "scene.html"
+    }
+  },
+  "extends": [
+    {
+      "point": "baking.overlay@1/elements",
+      "entry": {
+        "id": "text",
+        "title": {
+          "en": "Text",
+          "fr": "Texte"
+        },
+        "module": "elements/text.js",
+        "icon": "icons/text.svg",
+        "size": {
+          "width": 480,
+          "height": 120
+        }
+      }
+    },
+    {
+      "point": "baking.overlay@1/elements",
+      "entry": {
+        "id": "image",
+        "title": {
+          "en": "Picture",
+          "fr": "Image"
+        },
+        "module": "elements/image.js",
+        "icon": "icons/image.svg",
+        "size": {
+          "width": 400,
+          "height": 300
+        }
+      }
+    },
+    {
+      "point": "baking.overlay@1/elements",
+      "entry": {
+        "id": "shape",
+        "title": {
+          "en": "Shape",
+          "fr": "Forme"
+        },
+        "module": "elements/shape.js",
+        "icon": "icons/shape.svg",
+        "size": {
+          "width": 480,
+          "height": 120
+        }
+      }
+    }
+  ]
 }
