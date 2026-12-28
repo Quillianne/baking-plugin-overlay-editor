@@ -129,7 +129,7 @@ const english = {
   space: "Space",
   wheel: "wheel",
   inGameHelp: "Drag the elements to move them.",
-  inGameNoScene: "No scene yet. Make one in the Overlays tool of BakingCore.",
+  inGameNoScene: "No scene yet. Make one in the overlay editor, in BakingCore.",
   done: "Done",
   disconnected: "Connection to BakingCore lost. This page comes back by itself.",
 };
@@ -258,7 +258,7 @@ const french: Record<Key, string> = {
   space: "Espace",
   wheel: "molette",
   inGameHelp: "Fais glisser les éléments pour les déplacer.",
-  inGameNoScene: "Aucune scène pour l’instant. Crées-en une dans l’outil Overlays de BakingCore.",
+  inGameNoScene: "Aucune scène pour l’instant. Crées-en une dans l’éditeur d’overlays, dans BakingCore.",
   done: "Terminé",
   disconnected: "Connexion à BakingCore perdue. Cette page revient toute seule.",
 };

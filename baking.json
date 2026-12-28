@@ -20,7 +20,7 @@
   "pages": {
     "editor": {
       "kind": "panel",
-      "title": "Overlays",
+      "title": "Éditeur d’overlays",
       "file": "editor.html"
     },
     "scene": {
