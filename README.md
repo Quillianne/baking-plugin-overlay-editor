@@ -1,0 +1,58 @@
+# Overlay
+
+A plugin for [BakingCore](https://github.com/Quillianne/BakingCore) to build
+overlays with the mouse, and show them in OBS or above the game.
+
+![The editor, with a title and the speed of the ball](docs/editor.png)
+
+- Each scene has its own address, to add to OBS as a browser source. It follows
+  the editor: no need to reload anything.
+- Text, pictures and shapes come with it. Other plugins add their own elements,
+  such as a score or the boost of players.
+- An element can be shown only at some moments: in play, during a goal replay, in
+  the menus...
+- Without the game, the editor shows an invented match.
+- Scenes can be exported to a file, with their pictures.
+
+The interface is in English and French.
+
+## Make your own elements
+
+See [the guide](docs/elements.md) and [an example](examples/ball-speed). The
+elements work with any editor that provides the contract `baking.overlay`.
+
+## Develop
+
+You need Node.js 22 or later and the `baking` tool, built from BakingCore.
+
+```sh
+npm ci
+npm run build
+baking dev . examples/ball-speed
+```
+
+This prints the address of the editor. Run `npm run build` again after a change:
+the pages reload by themselves.
+
+| Folder | |
+| --- | --- |
+| `contract` | What elements are, for other plugins, and the functions on scenes |
+| `src/logic` | The process, which keeps scenes and pictures |
+| `src/scene`, `src/stage` | The page for OBS, and what draws a scene |
+| `src/editor` | The editor |
+| `src/elements` | Text, picture and shape |
+
+- `npm run check` checks the types.
+- `npm test` tests the parts one by one.
+- `npm run test:browser` tests everything in a browser, with the real BakingCore
+  and a simulated match. Give the path of `baking` in the variable `BAKING` if it
+  is not installed, and run `npx playwright install chromium` the first time.
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). The `contract` and `examples` folders,
+which elements are built from, are under the MIT licence.
+
+As an additional permission under section 7 of the GPL, an element that only uses
+the contract `baking.overlay` may be under any licence, even though it runs in the
+same page as this plugin.
