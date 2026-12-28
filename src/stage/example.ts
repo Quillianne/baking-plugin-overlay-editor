@@ -18,7 +18,7 @@ function player(index: number, seconds: number): Player {
   const team = index < 3 ? 0 : 1;
   // Goes down while boosting, then up again, out of step with the others.
   const boost = Math.round(50 + 50 * Math.sin(seconds * 0.7 + index * 1.9));
-  const speed = Math.round(1100 + 700 * Math.sin(seconds * 0.9 + index));
+  const speed = Math.round(45 + 38 * Math.sin(seconds * 0.9 + index));
   return {
     shortcut: index + 1,
     id: `Example|${index + 1}|0`,
@@ -43,7 +43,7 @@ function player(index: number, seconds: number): Player {
         onGround: index % 2 === 0,
         onWall: false,
         powersliding: false,
-        supersonic: speed > 1700,
+        supersonic: speed >= 79,
         demolished: false,
         demolishedBy: null,
         item: null,
