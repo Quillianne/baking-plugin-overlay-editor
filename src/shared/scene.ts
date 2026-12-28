@@ -2,6 +2,8 @@
 
 export const ELEMENTS = "baking.overlay@1/elements";
 export const SCENES = "baking.scenes@1";
+/** The page of `baking.json` that shows scenes. Each scene has its own address. */
+export const PAGE = "scene";
 
 export const moments = ["menu", "countdown", "playing", "goal", "replay", "ended"] as const;
 export type Moment = (typeof moments)[number];
