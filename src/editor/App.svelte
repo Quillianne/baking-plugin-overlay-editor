@@ -15,10 +15,10 @@
   import Palette from "./Palette.svelte";
   import { View } from "./view.svelte.ts";
 
-  const { baking }: { baking: Baking } = $props();
-  // The connection never changes: when it is lost, the whole page loads again.
+  const { baking, scene: first }: { baking: Baking; scene?: string | undefined } = $props();
+  // Neither changes: when the connection is lost, the whole page loads again.
   // svelte-ignore state_referenced_locally
-  const editor = new Editor(baking);
+  const editor = new Editor(baking, { first });
   const view = new View();
 
   let canvas = $state<Canvas>();

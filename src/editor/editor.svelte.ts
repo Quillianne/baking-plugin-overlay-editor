@@ -28,6 +28,8 @@ export interface Definition {
 export interface EditorOptions {
   /** Edits this scene and never opens another one. */
   only?: string;
+  /** Opens this scene at the start, rather than the last one. */
+  first?: string | undefined;
   /** How long to wait for another change before saving, in milliseconds. */
   saveAfter?: number;
 }
@@ -97,7 +99,9 @@ export class Editor {
     if (only) {
       if (!this.scene && list.some(({ id }) => id === only)) await this.open(only);
     } else if (!this.scene && !this.#opening && list[0]) {
-      const last = first ? await this.baking.storage.get<string>("editor/scene") : undefined;
+      const last = first
+        ? (this.options.first ?? (await this.baking.storage.get<string>("editor/scene")))
+        : undefined;
       await this.open(list.some(({ id }) => id === last) ? (last as string) : list[0].id);
     }
     if (current && current.revision > this.#revision && !this.#work && !this.#dirty) {

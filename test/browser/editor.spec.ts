@@ -18,6 +18,23 @@ test("adds elements by a click or by dragging them", async ({ editor, page }) =>
   await expect(editor.items.nth(1)).toContainText("km/h");
 });
 
+test("opens the scene that was chosen in the app", async ({ app, editor, page }) => {
+  const { id } = await editor.saved();
+  await page.getByRole("button", { name: "New scene" }).click();
+  const scenes = page.getByRole("combobox", { name: "Scenes" });
+  await expect(scenes).not.toHaveValue(id);
+
+  const url = new URL(app.editor);
+  url.search = `?language=en&edit=scene&variant=${id}`;
+  await page.goto(url.href);
+  await expect(scenes).toHaveValue(id);
+
+  // It was deleted since: another one is better than nothing.
+  url.search = "?language=en&edit=scene&variant=gone";
+  await page.goto(url.href);
+  await expect(scenes).toHaveValue(id);
+});
+
 test("moves, snaps, resizes and turns with the mouse", async ({ editor, page }) => {
   await editor.add("Shape");
   await editor.drag([800, 540], [300, 301]);

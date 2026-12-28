@@ -9,7 +9,10 @@ import "./style.css";
 document.documentElement.lang = language;
 const target = document.body;
 const baking = await connect();
-/** Given by the window above the game, when the player wants to move things. */
+/**
+ * Holds `edit` when the user chose a scene in the app, or `inGame` in the window
+ * above the game.
+ */
 const query = new URLSearchParams(location.search);
 if (query.has("inGame")) {
   document.documentElement.classList.add("in-game");
@@ -17,5 +20,6 @@ if (query.has("inGame")) {
   if (scene) mount(InGame, { target, props: { baking, scene } });
   else mount(NoScene, { target });
 } else {
-  mount(App, { target, props: { baking } });
+  const scene = query.has("edit") ? (query.get("variant") ?? undefined) : undefined;
+  mount(App, { target, props: { baking, scene } });
 }
