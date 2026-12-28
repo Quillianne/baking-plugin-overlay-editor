@@ -1,0 +1,366 @@
+/** Draws a scene. The page seen in OBS and the editor both use it. */
+
+import type {
+  ElementContext,
+  ElementDefinition,
+  ElementEntry,
+  ElementHandle,
+  Settings,
+  Size,
+  Values,
+} from "@bakingcore/overlay";
+import type { ExtensionEntry, Stop } from "@bakingcore/sdk";
+import { pictureId, type Item, type Moment, type Scene } from "../shared/scene.ts";
+import { complete, migrate } from "../shared/settings.ts";
+import { momentOf, rateOf, type Game } from "./game.ts";
+
+export type Offer = ExtensionEntry<ElementEntry>;
+
+export interface StageOptions {
+  root: HTMLElement;
+  game: Game;
+  language: string;
+  /** In the editor, items hidden by the moment are dimmed instead. */
+  preview: boolean;
+  watch(plugin: string, item: string, listener: (value: unknown) => void): Stop;
+  call(plugin: string, item: string, input: unknown): Promise<unknown>;
+  /** Address of a picture kept with the scenes. */
+  picture(id: string): Promise<string>;
+  /** Loads the module of an element. */
+  load?(url: string): Promise<unknown>;
+  onStatus?(item: string, status: Status): void;
+  /** The settings of an element are known once its module is loaded. */
+  onDefinition?(element: string, definition: ElementDefinition): void;
+  /** Settings saved with an older version of an element were converted. */
+  onMigrated?(item: string, version: number, props: Record<string, unknown>): void;
+}
+
+export type Status =
+  | { is: "loading" }
+  | { is: "ready" }
+  /** No active plugin offers this element. */
+  | { is: "missing" }
+  | { is: "failed"; message: string };
+
+export const elementKey = (plugin: string, element: string): string => `${plugin}/${element}`;
+
+export class Stage {
+  readonly #views = new Map<string, View>();
+  #offers = new Map<string, Offer>();
+  #scene: Scene | undefined;
+  #moment: Moment = "menu";
+  readonly #stop: Stop;
+
+  constructor(private readonly options: StageOptions) {
+    this.#stop = options.game.onState((state) => {
+      const moment = momentOf(state);
+      if (moment !== this.#moment) {
+        this.#moment = moment;
+        for (const view of this.#views.values()) view.place(moment);
+      }
+    }, 10);
+  }
+
+  /** What plugins offer at the moment. */
+  offer(entries: Offer[]): void {
+    this.#offers = new Map(
+      entries.map((offer) => [elementKey(offer.plugin, offer.entry.id), offer]),
+    );
+    this.#draw();
+  }
+
+  show(scene: Scene | undefined): void {
+    this.#scene = scene;
+    this.#draw();
+  }
+
+  destroy(): void {
+    this.#stop();
+    for (const view of this.#views.values()) view.destroy();
+    this.#views.clear();
+  }
+
+  #draw(): void {
+    const items = this.#scene?.items ?? [];
+    const { root } = this.options;
+    root.style.width = `${this.#scene?.width ?? 0}px`;
+    root.style.height = `${this.#scene?.height ?? 0}px`;
+
+    const kept = new Set(items.map((item) => item.id));
+    for (const [id, view] of this.#views) {
+      if (!kept.has(id)) {
+        view.destroy();
+        this.#views.delete(id);
+      }
+    }
+    for (const [depth, item] of items.entries()) {
+      let view = this.#views.get(item.id);
+      if (!view) {
+        view = new View(this.options, item);
+        this.#views.set(item.id, view);
+        root.append(view.box);
+      }
+      // Moving the box in the page instead would restart videos and animations.
+      view.box.style.zIndex = String(depth);
+      view.update(item, this.#offers.get(elementKey(item.plugin, item.element)), this.#moment);
+    }
+  }
+}
+
+/** An element while it is mounted. */
+interface Mounted {
+  handle: ElementHandle | undefined;
+  stop: AbortController;
+  props: Values<Settings>;
+  size: Size;
+}
+
+class View {
+  readonly box = document.createElement("div");
+  #item: Item;
+  #offer: Offer | undefined;
+  #definition: ElementDefinition | undefined;
+  #mounted: Mounted | undefined;
+  /** Raised at each change that makes work in progress useless. */
+  #turn = 0;
+  #applied: { props: string; size: string } | undefined;
+  #gone = false;
+
+  constructor(
+    private readonly options: StageOptions,
+    item: Item,
+  ) {
+    this.#item = item;
+    this.box.className = "item";
+    this.box.dataset.id = item.id;
+  }
+
+  update(item: Item, offer: Offer | undefined, moment: Moment): void {
+    this.#item = item;
+    this.place(moment);
+    const source = (one: Offer | undefined) => one && one.baseUrl + one.entry.module;
+    if (source(offer) !== source(this.#offer) || (!offer && !this.#offer && this.#turn === 0)) {
+      this.#offer = offer;
+      void this.#load();
+    } else if (this.#definition) {
+      void this.#apply();
+    }
+  }
+
+  place(moment: Moment): void {
+    const { style } = this.box;
+    const { x, y, width, height, rotation = 0, opacity = 1, hidden, during } = this.#item;
+    style.width = `${width}px`;
+    style.height = `${height}px`;
+    style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg)`;
+    const now = !during || during.includes(moment);
+    const dimmed = !now && this.options.preview;
+    style.opacity = String(dimmed ? opacity * 0.25 : now ? opacity : 0);
+    style.visibility = hidden || (!now && !dimmed) ? "hidden" : "visible";
+  }
+
+  destroy(): void {
+    this.#gone = true;
+    this.#turn++;
+    this.#unmount();
+    this.box.remove();
+  }
+
+  async #load(): Promise<void> {
+    const turn = ++this.#turn;
+    this.#unmount();
+    this.#definition = undefined;
+    const offer = this.#offer;
+    if (!offer) {
+      this.#report({ is: "missing" });
+      return;
+    }
+    this.#report({ is: "loading" });
+    try {
+      const load = this.options.load ?? ((url: string) => import(/* @vite-ignore */ url));
+      const module = (await load(offer.baseUrl + offer.entry.module)) as { default?: unknown };
+      if (turn !== this.#turn) return;
+      const definition = module.default as ElementDefinition | undefined;
+      if (typeof definition?.mount !== "function") {
+        throw new Error("the module has no `mount` function in its default export");
+      }
+      this.#definition = definition;
+      this.options.onDefinition?.(elementKey(offer.plugin, offer.entry.id), definition);
+      await this.#apply();
+    } catch (error) {
+      if (turn === this.#turn) this.#fail(error);
+    }
+  }
+
+  /** Brings the element to what the item says, with as little work as possible. */
+  async #apply(): Promise<void> {
+    const definition = this.#definition;
+    const offer = this.#offer;
+    if (!definition || !offer) return;
+    const { width, height, version } = this.#item;
+    const props = JSON.stringify([this.#item.props, version]);
+    const size = JSON.stringify([width, height]);
+    const { props: oldProps, size: oldSize } = this.#applied ?? {};
+    if (props === oldProps && size === oldSize) return;
+    this.#applied = { props, size };
+
+    try {
+      if (props !== oldProps) {
+        const turn = ++this.#turn;
+        const values = await this.#values(definition, offer);
+        if (turn !== this.#turn) return;
+        if (this.#mounted?.handle?.update) {
+          this.#mounted.props = values;
+          this.#mounted.handle.update(values);
+        } else {
+          await this.#mount(definition, offer, values);
+          return;
+        }
+      }
+      if (this.#mounted && size !== oldSize) {
+        this.#mounted.size = { width, height };
+        this.#mounted.handle?.resize?.({ width, height });
+      }
+    } catch (error) {
+      this.#fail(error);
+    }
+  }
+
+  async #values(definition: ElementDefinition, offer: Offer): Promise<Values<Settings>> {
+    const settings: Settings = definition.props ?? {};
+    const { id: item, version } = this.#item;
+    const saved = migrate(definition, this.#item.props, version);
+    if (saved !== this.#item.props) {
+      this.options.onMigrated?.(item, definition.version ?? 1, saved);
+    }
+    const values = complete(settings, saved);
+    for (const [name, setting] of Object.entries(settings)) {
+      if (setting.type !== "image") continue;
+      const id = pictureId(values[name]);
+      if (id) {
+        // A lost picture must not take the element with it.
+        values[name] = await this.options.picture(id).catch(() => "");
+      } else if (values[name] === setting.default && setting.default !== "") {
+        values[name] = new URL(offer.baseUrl + setting.default, document.baseURI).href;
+      }
+    }
+    return Object.freeze(values) as Values<Settings>;
+  }
+
+  async #mount(
+    definition: ElementDefinition,
+    offer: Offer,
+    props: Values<Settings>,
+  ): Promise<void> {
+    this.#unmount();
+    const { width, height } = this.#item;
+    const stop = new AbortController();
+    const mounted: Mounted = { handle: undefined, stop, props, size: { width, height } };
+    this.#mounted = mounted;
+
+    // A shadow root cannot be removed, so each mount gets a new host.
+    const host = document.createElement("div");
+    host.className = "host";
+    this.box.replaceChildren(host);
+    const root = host.attachShadow({ mode: "open" });
+    let handle: ElementHandle | void;
+    try {
+      handle = await definition.mount(root, this.#context(definition, offer, mounted));
+    } catch (error) {
+      stop.abort();
+      if (this.#mounted === mounted) throw error;
+      return;
+    }
+    if (this.#mounted !== mounted) {
+      // The element took time to start and is no longer wanted.
+      handle?.destroy?.();
+      return;
+    }
+    mounted.handle = handle ?? undefined;
+    this.#report({ is: "ready" });
+    if (mounted.size.width !== width || mounted.size.height !== height) {
+      mounted.handle?.resize?.(mounted.size);
+    }
+  }
+
+  #context(definition: ElementDefinition, offer: Offer, mounted: Mounted): ElementContext {
+    const { options } = this;
+    const { signal } = mounted.stop;
+    // An error in one element must not stop the others, nor go unnoticed.
+    const guarded =
+      <T>(listener: (value: T) => void) =>
+      (value: T) => {
+        if (signal.aborted) return;
+        try {
+          listener(value);
+        } catch (error) {
+          this.#fail(error);
+        }
+      };
+    const until = (stop: Stop): Stop => {
+      if (signal.aborted) stop();
+      else signal.addEventListener("abort", stop, { once: true });
+      return () => {
+        signal.removeEventListener("abort", stop);
+        stop();
+      };
+    };
+    return {
+      get props() {
+        return mounted.props as never;
+      },
+      get size() {
+        return mounted.size;
+      },
+      language: options.language,
+      preview: options.preview,
+      baseUrl: offer.baseUrl,
+      signal,
+      game: {
+        onState: (listener, rate) =>
+          until(options.game.onState(guarded(listener), rateOf(rate))),
+        onEvent: (listener) => until(options.game.onEvent(guarded(listener))),
+      },
+      watch: <T>(item: string, listener: (value: T) => void) => {
+        const receive = guarded(listener);
+        let real = false;
+        const example = definition.examples?.[item];
+        if (options.preview && example !== undefined) {
+          queueMicrotask(() => !real && receive(structuredClone(example) as T));
+        }
+        return until(
+          options.watch(offer.plugin, item, (value) => {
+            real = true;
+            receive(value as T);
+          }),
+        );
+      },
+      call: <T>(item: string, input?: unknown) =>
+        options.call(offer.plugin, item, input) as Promise<T>,
+    };
+  }
+
+  #unmount(): void {
+    const mounted = this.#mounted;
+    this.#mounted = undefined;
+    this.#applied = undefined;
+    if (!mounted) return;
+    mounted.stop.abort();
+    try {
+      mounted.handle?.destroy?.();
+    } catch (error) {
+      console.error(error);
+    }
+    this.box.replaceChildren();
+  }
+
+  #fail(error: unknown): void {
+    if (this.#gone) return;
+    console.error(`${this.#item.plugin}/${this.#item.element}`, error);
+    this.#report({ is: "failed", message: error instanceof Error ? error.message : String(error) });
+  }
+
+  #report(status: Status): void {
+    this.options.onStatus?.(this.#item.id, status);
+  }
+}
