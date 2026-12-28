@@ -22,6 +22,7 @@
   },
   "scripts": {
     "check": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "vite build && vite build --mode logic"
   }
 }
