@@ -2,7 +2,7 @@
   /** What can be changed: the selected items or, without any, the scene. */
   import type { Setting } from "@bakingcore/overlay-elements";
   import { moments, pictureId, type Item, type Moment } from "../shared/scene.ts";
-  import { isShown } from "../shared/settings.ts";
+  import { isShown, shared } from "../shared/settings.ts";
   import type { Editor } from "./editor.svelte.ts";
   import Field from "./Field.svelte";
   import { tidyAngle, type Side } from "./geometry.ts";
@@ -20,9 +20,6 @@
   const first = $derived(selected[0]);
   const alone = $derived(selected.length === 1);
   const frozen = $derived(editor.editable.size === 0);
-  const alike = $derived(
-    selected.every((i) => first && editor.shownBy(i) === editor.shownBy(first)),
-  );
   /** What can show the selected items, when they are all versions of one element. */
   const looks = $derived(
     first && selected.every((i) => editor.originalOf(i) === editor.originalOf(first))
@@ -35,13 +32,14 @@
     first?.variant && editor.shownBy(first) !== first.variant ? pluginOf(first.variant) : undefined,
   );
   const status = $derived(first && editor.statuses[first.id]);
-  const definition = $derived(first && alike ? editor.definitionOf(first) : undefined);
+  /** Those of different elements too, such as the same theme for all of them. */
+  const settings = $derived(shared(selected.map((i) => editor.definitionOf(i)?.settings ?? {})));
   const values = $derived(first ? editor.valuesOf(first) : {});
 
   /** Settings under their titles, in the order of their first appearance. */
   const groups = $derived.by(() => {
     const found = new Map<string, [string, Setting][]>();
-    for (const [name, setting] of Object.entries(definition?.settings ?? {})) {
+    for (const [name, setting] of Object.entries(settings)) {
       if (!isShown(setting, values)) continue;
       const title = setting.group ? inLanguage(setting.group) : "";
       found.set(title, [...(found.get(title) ?? []), [name, setting]]);
@@ -216,10 +214,10 @@
     </select>
   </section>
 
-  {#each groups as [title, settings] (title)}
+  {#each groups as [title, members] (title)}
     <section>
       {#if title}<h3>{title}</h3>{/if}
-      {#each settings as [name, setting] (name)}
+      {#each members as [name, setting] (name)}
         <Field
           {editor}
           {name}

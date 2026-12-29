@@ -57,3 +57,18 @@ test("texts follow the language, with English for the others", () => {
   expect(translate(text, "de")).toBe("Colour");
   expect(translate("Boost", "fr")).toBe("Boost");
 });
+
+test("finds the settings that different elements have in common", () => {
+  const theme = choice("a", { a: "A", b: "B" }, { label: "Theme" });
+  const one = { theme, size: number(12), tint: color("#ffffff"), only: toggle(true) };
+  const other = {
+    // Another default and another place are still the same setting.
+    theme: { ...theme, default: "b", group: "Style" },
+    size: number(12, { max: 20 }),
+    tint: toggle(false),
+  };
+  expect(shared([one, other])).toEqual({ theme });
+  expect(shared([one])).toEqual(one);
+  expect(shared([one, {}])).toEqual({});
+  expect(shared([])).toEqual({});
+});
