@@ -1,4 +1,4 @@
-import { choice, color, defineElement, number, toggle } from "@bakingcore/overlay";
+import { choice, color, defineElement, number, toggle } from "@bakingcore/overlay-elements";
 
 const border = { group: { en: "Border", fr: "Bordure" } };
 

@@ -12,10 +12,10 @@ in `baking.json`:
   "api": 1,
   "author": "Me",
   "license": "MIT",
-  "uses": { "baking.overlay": "1.0" },
+  "uses": { "baking.overlay-editor": "1.0" },
   "extends": [
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "ball",
         "title": { "en": "Ball speed", "fr": "Vitesse de la balle" },
@@ -56,7 +56,7 @@ The folder [`ball-speed`](../examples/ball-speed) is a complete example. To try 
 with a simulated match, and without the game:
 
 ```sh
-baking dev path/to/baking-plugin-overlay examples/ball-speed
+baking dev path/to/baking-plugin-overlay-editor examples/ball-speed
 ```
 
 ## `mount(root, ctx)`
@@ -164,11 +164,12 @@ losing the place, the size or the layer.
 
 ## With TypeScript
 
-The `contract` folder of this repository is the package `@bakingcore/overlay`. It
-holds the types, and shorthands that give each setting its type:
+The `contract` folder of this repository is the package
+`@bakingcore/overlay-elements`. It holds the types, and shorthands that give each
+setting its type:
 
 ```ts
-import { choice, color, defineElement } from "@bakingcore/overlay";
+import { choice, color, defineElement } from "@bakingcore/overlay-elements";
 
 export default defineElement({
   props: {

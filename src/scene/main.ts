@@ -4,7 +4,7 @@
  */
 
 import { connect, type Baking } from "@bakingcore/sdk";
-import type { ElementEntry } from "@bakingcore/overlay";
+import type { ElementEntry } from "@bakingcore/overlay-elements";
 import { ELEMENTS, SCENES, type Picture, type Scene, type SceneSummary } from "../shared/scene.ts";
 import { fit } from "../shared/fit.ts";
 import { ExampleGame } from "../stage/example.ts";

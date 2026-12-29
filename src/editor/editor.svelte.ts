@@ -1,6 +1,6 @@
 /** The state of the editor, and everything the user can do to a scene. */
 
-import type { ElementEntry, Settings } from "@bakingcore/overlay";
+import type { ElementEntry, Settings } from "@bakingcore/overlay-elements";
 import type { Baking } from "@bakingcore/sdk";
 import type { FromFrame, PreviewSource } from "../scene/preview.ts";
 import {

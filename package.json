@@ -1,5 +1,5 @@
 {
-  "name": "baking-plugin-overlay",
+  "name": "baking-plugin-overlay-editor",
   "version": "1.0.0",
   "private": true,
   "description": "Overlay editor for BakingCore",
@@ -10,7 +10,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@bakingcore/overlay": "file:contract",
+    "@bakingcore/overlay-elements": "file:contract",
     "@bakingcore/sdk": "file:vendor/bakingcore-sdk-0.1.0.tgz",
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",

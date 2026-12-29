@@ -8,7 +8,7 @@ import type {
   Settings,
   Size,
   Values,
-} from "@bakingcore/overlay";
+} from "@bakingcore/overlay-elements";
 import type { ExtensionEntry, Stop } from "@bakingcore/sdk";
 import {
   elementKey,

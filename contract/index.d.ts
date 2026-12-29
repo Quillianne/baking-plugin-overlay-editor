@@ -3,7 +3,7 @@ import type { GameEvent, GameState } from "@bakingcore/sdk";
 /** A text, or one per language with at least English. */
 export type Text = string | ({ en: string } & Record<string, string>);
 
-/** An entry of `baking.overlay@1/elements`, written in `baking.json`. */
+/** An entry of `baking.overlay-editor@1/elements`, written in `baking.json`. */
 export interface ElementEntry {
   /** Unique within the plugin. Saved scenes refer to it: never change it. */
   id: string;

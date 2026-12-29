@@ -1,6 +1,6 @@
 <script lang="ts">
   /** What can be changed: the selected items or, without any, the scene. */
-  import type { Setting } from "@bakingcore/overlay";
+  import type { Setting } from "@bakingcore/overlay-elements";
   import { moments, pictureId, type Item, type Moment } from "../shared/scene.ts";
   import { isShown } from "../shared/settings.ts";
   import type { Editor } from "./editor.svelte.ts";

@@ -1,4 +1,4 @@
-import type { Text } from "@bakingcore/overlay";
+import type { Text } from "@bakingcore/overlay-elements";
 import { translate } from "../shared/settings.ts";
 
 /** The app says it in the address. */

@@ -1,5 +1,5 @@
 {
-  "name": "baking.overlay",
+  "name": "baking.overlay-editor",
   "version": "1.1",
   "description": "Visual elements that an overlay can show.",
   "points": {

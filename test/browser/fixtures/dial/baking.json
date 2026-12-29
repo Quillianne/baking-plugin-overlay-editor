@@ -5,10 +5,10 @@
   "api": 1,
   "author": "Quillianne",
   "license": "MIT",
-  "uses": { "baking.overlay": "1.0" },
+  "uses": { "baking.overlay-editor": "1.0" },
   "extends": [
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": { "id": "dial", "title": "Round speed", "module": "dial.js", "variantOf": "example.ball-speed/ball", "size": { "width": 200, "height": 200 } }
     }
   ]

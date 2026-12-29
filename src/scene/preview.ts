@@ -1,6 +1,6 @@
 /** What the editor and the frame that draws its scene tell each other. */
 
-import type { Settings } from "@bakingcore/overlay";
+import type { Settings } from "@bakingcore/overlay-elements";
 import type { Moment, Scene } from "../shared/scene.ts";
 import type { Status } from "../stage/stage.ts";
 

@@ -1,4 +1,4 @@
-import { choice, defineElement, image, number } from "@bakingcore/overlay";
+import { choice, defineElement, image, number } from "@bakingcore/overlay-elements";
 
 export default defineElement({
   props: {

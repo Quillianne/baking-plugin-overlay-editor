@@ -1,6 +1,6 @@
 /** Turns what a scene saved into what an element expects. */
 
-import type { ElementDefinition, Setting, Settings, Text } from "@bakingcore/overlay";
+import type { ElementDefinition, Setting, Settings, Text } from "@bakingcore/overlay-elements";
 
 export function isColor(value: unknown): value is string {
   return typeof value === "string" && /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(value);

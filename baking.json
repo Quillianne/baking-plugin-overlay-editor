@@ -1,6 +1,6 @@
 {
-  "id": "baking.overlay",
-  "name": "Overlay",
+  "id": "baking.overlay-editor",
+  "name": "Overlay Editor",
   "version": "1.0.0",
   "api": 1,
   "description": "Build overlays with the mouse and show them in OBS or above the game.",
@@ -36,7 +36,7 @@
   },
   "extends": [
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "text",
         "title": {
@@ -52,7 +52,7 @@
       }
     },
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "image",
         "title": {
@@ -68,7 +68,7 @@
       }
     },
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "shape",
         "title": {
