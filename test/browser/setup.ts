@@ -32,7 +32,7 @@ export const test = base.extend<{ plugins: string[]; app: App; editor: EditorPag
     const address = new Promise<string>((resolve, reject) => {
       const read = (chunk: Buffer) => {
         output += String(chunk);
-        const url = /Panel "Éditeur d’overlays": (\S+)/.exec(output)?.[1];
+        const url = /Panel "Overlay editor": (\S+)/.exec(output)?.[1];
         if (url) resolve(url);
       };
       child.stdout.on("data", read);
