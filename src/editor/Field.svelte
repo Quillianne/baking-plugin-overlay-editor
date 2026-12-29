@@ -1,6 +1,6 @@
 <script lang="ts">
   /** The right control for each type of setting. */
-  import type { Setting } from "@bakingcore/overlay";
+  import type { Setting } from "@bakingcore/overlay-elements";
   import { isColor } from "../shared/settings.ts";
   import type { Editor } from "./editor.svelte.ts";
   import Icon from "./Icon.svelte";

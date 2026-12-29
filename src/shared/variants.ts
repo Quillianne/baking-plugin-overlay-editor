@@ -4,7 +4,7 @@
  * so that it goes back to the element itself when a variant is gone.
  */
 
-import type { ElementEntry, Settings } from "@bakingcore/overlay";
+import type { ElementEntry, Settings } from "@bakingcore/overlay-elements";
 import { elementKey, type Item, type Saved } from "./scene.ts";
 import { fits } from "./settings.ts";
 

@@ -7,7 +7,7 @@ import {
   image,
   number,
   toggle,
-} from "@bakingcore/overlay";
+} from "@bakingcore/overlay-elements";
 
 test("shorthands give plain data", () => {
   expect(color("#ffffff", { label: "Colour" })).toEqual({

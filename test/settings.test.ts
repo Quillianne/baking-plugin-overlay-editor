@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { choice, choices, color, number, toggle } from "@bakingcore/overlay";
+import { choice, choices, color, number, toggle } from "@bakingcore/overlay-elements";
 import { complete, isShown, migrate, translate } from "../src/shared/settings.ts";
 
 const settings = {
