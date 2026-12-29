@@ -25,6 +25,18 @@ export interface ElementEntry {
   keepRatio?: boolean;
 }
 
+/** An entry of `baking.overlay-editor@1/templates`, written in `baking.json`. */
+export interface TemplateEntry {
+  /** Unique within the plugin. */
+  id: string;
+  title: Text;
+  description?: Text;
+  /** A scene exported by the editor, relative to the `web` folder of the plugin. */
+  scene: string;
+  /** What it looks like, relative to the `web` folder. */
+  picture?: string;
+}
+
 export interface Size {
   width: number;
   height: number;
