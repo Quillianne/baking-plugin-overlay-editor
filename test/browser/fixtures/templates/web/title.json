@@ -19,7 +19,7 @@
         "y": 50,
         "width": 400,
         "height": 100,
-        "props": { "text": "Ready", "color": "#ff0000" }
+        "props": { "text": { "en": "Ready", "fr": "Prêt" }, "color": "#ff0000" }
       },
       {
         "id": "back",
