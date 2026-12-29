@@ -1,6 +1,6 @@
 {
   "name": "baking.overlay",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Visual elements that an overlay can show.",
   "points": {
     "elements": {
@@ -20,6 +20,12 @@
           "description": "The module, relative to the `web` folder of the plugin.",
           "$ref": "#/$defs/file",
           "pattern": "\\.m?js$"
+        },
+        "variantOf": {
+          "description": "The element this is another version of, as `plugin/element`. Its plugin is not needed: without it, this is an element like any other.",
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^/\\s]+/[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
         },
         "icon": {
           "description": "A picture for the list of elements, relative to the `web` folder.",

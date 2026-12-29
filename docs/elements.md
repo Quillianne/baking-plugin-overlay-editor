@@ -133,6 +133,35 @@ migrate(values, from) {
 },
 ```
 
+## Another version of an element
+
+An element can be another version of an existing one, even from another plugin,
+with its own look and its own content. Its entry then names the original, as
+`plugin/element`:
+
+```json
+{
+  "id": "round",
+  "title": { "en": "Round ball speed", "fr": "Vitesse de la balle, en rond" },
+  "variantOf": "example.ball-speed/ball",
+  "module": "round.js",
+  "size": { "width": 200, "height": 200 }
+}
+```
+
+It is a complete element, with its own module. In the editor, users find it under
+**Appearance** when they select the original, and go from one to the other without
+losing the place, the size or the layer.
+
+- Settings with the same name are shared: they keep their value when the
+  appearance changes. Give them the same meaning, and the same options for a
+  `choice`. The others belong to each version.
+- The plugin of the original is not needed, so do not add it to `uses`. Without
+  it, the variant is in the list of elements like any other. When it comes, both
+  are together and scenes do not change.
+- When the plugin of the variant is absent, scenes show the original.
+- `variantOf` names an original, not another variant.
+
 ## With TypeScript
 
 The `contract` folder of this repository is the package `@bakingcore/overlay`. It

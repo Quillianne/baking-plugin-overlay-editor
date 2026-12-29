@@ -11,6 +11,12 @@ export interface ElementEntry {
   description?: Text;
   /** The module, relative to the `web` folder of the plugin. */
   module: string;
+  /**
+   * Another version of an element, as `plugin/element`: `baking.elements/clock`.
+   * Users then choose between them on what they placed. That plugin is not
+   * needed: without it, this is an element like any other.
+   */
+  variantOf?: string;
   /** A picture for the list of elements, relative to the `web` folder. */
   icon?: string;
   /** The size of a new element, in pixels of the scene. */
