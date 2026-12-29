@@ -88,6 +88,9 @@
     const query = new URLSearchParams({ language });
     return `${url.pathname}?${query}${url.hash}&preview`;
   }
+  // From `sceneId`, since `scene` changes at each move: asking again would load
+  // the frame again.
+  const source = $derived(sceneId === undefined ? undefined : address(sceneId, renewed));
 
   $effect(() => {
     // Fits again when the scene changes size, or when another one is opened.
@@ -402,7 +405,7 @@
         {/await}
       {/if}
       {#key [sceneId, renewed].join()}
-        {#await address(scene.id, renewed) then src}
+        {#await source then src}
           <iframe bind:this={frame} {src} title={scene.name} tabindex="-1"></iframe>
         {:catch}
           <!-- The connection was lost: the page comes back by itself. -->

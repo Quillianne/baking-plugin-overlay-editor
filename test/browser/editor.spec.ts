@@ -138,6 +138,8 @@ test("orders, hides, locks and renames in the layers", async ({ editor, page }) 
   await page.keyboard.press("Enter");
   await expect(rows.nth(0)).toHaveText("Background");
   await page.getByRole("button", { name: "Hide: Background" }).click();
+  // It fades away.
+  await expect(editor.items.filter({ visible: true })).toHaveCount(1);
   await expect(editor.items.filter({ visible: true })).toHaveText(/Text/);
   await page.getByRole("button", { name: "Lock: Text" }).click();
   const at = await editor.at(960, 540);
@@ -252,4 +254,17 @@ test("lists the elements by plugin", async ({ page, editor }) => {
   await expect(palette.getByRole("region")).toHaveCount(1);
   await editor.add("Shape");
   await expect(editor.items).toHaveCount(1);
+});
+
+test("keeps the same preview while a scene changes", async ({ page, editor }) => {
+  await editor.add("Shape");
+  await editor.saved();
+  let loads = 0;
+  page.on("framenavigated", () => loads++);
+  await editor.drag([960, 540], [700, 400]);
+  await editor.field("X").fill("100");
+  await editor.saved();
+  await editor.add("Text");
+  await expect(editor.items).toHaveCount(2);
+  expect(loads).toBe(0);
 });
