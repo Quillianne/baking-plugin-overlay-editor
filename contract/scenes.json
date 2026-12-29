@@ -1,6 +1,6 @@
 {
   "name": "baking.scenes",
-  "version": "1.0",
+  "version": "1.1",
   "description": "The overlays made by the user.",
   "data": {
     "list": {
@@ -87,6 +87,7 @@
                     "hidden": { "type": "boolean" },
                     "locked": { "type": "boolean" },
                     "group": { "type": "string" },
+                    "layer": { "description": "The `id` of the layer that holds it.", "type": "string" },
                     "during": {
                       "description": "When to show it. Always if absent.",
                       "type": "array",
@@ -95,6 +96,29 @@
                       }
                     },
                     "props": { "type": "object" }
+                  }
+                }
+              },
+              "layers": {
+                "description": "Items that are shown, hidden and locked together.",
+                "type": "array",
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z0-9]{1,32}$" },
+                    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "hidden": { "type": "boolean" },
+                    "locked": { "type": "boolean" },
+                    "during": {
+                      "description": "When to show its items, among the moments of each one. Always if absent.",
+                      "type": "array",
+                      "items": {
+                        "enum": ["menu", "countdown", "playing", "goal", "replay", "ended"]
+                      }
+                    }
                   }
                 }
               }

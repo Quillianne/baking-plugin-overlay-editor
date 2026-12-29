@@ -10,7 +10,7 @@ import type {
   Values,
 } from "@bakingcore/overlay";
 import type { ExtensionEntry, Stop } from "@bakingcore/sdk";
-import { pictureId, type Item, type Moment, type Scene } from "../shared/scene.ts";
+import { pictureId, shownItems, type Item, type Moment, type Scene } from "../shared/scene.ts";
 import { complete, migrate } from "../shared/settings.ts";
 import { momentOf, rateOf, type Game } from "./game.ts";
 
@@ -84,7 +84,7 @@ export class Stage {
   }
 
   #draw(): void {
-    const items = this.#scene?.items ?? [];
+    const items = this.#scene ? shownItems(this.#scene) : [];
     const { root } = this.options;
     root.style.width = `${this.#scene?.width ?? 0}px`;
     root.style.height = `${this.#scene?.height ?? 0}px`;

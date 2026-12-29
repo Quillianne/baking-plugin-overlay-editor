@@ -28,9 +28,21 @@ export interface Item {
   locked?: boolean;
   /** Items with the same group are selected together. */
   group?: string;
+  /** The layer that holds it. The items of a layer follow each other in the scene. */
+  layer?: string;
   /** When to show it. Always if absent. */
   during?: Moment[];
   props: Record<string, unknown>;
+}
+
+/** Holds items that are shown, hidden and locked together. */
+export interface Layer {
+  id: string;
+  name: string;
+  hidden?: boolean;
+  locked?: boolean;
+  /** When to show its items, among the moments of each one. Always if absent. */
+  during?: Moment[];
 }
 
 export interface Scene {
@@ -41,6 +53,26 @@ export interface Scene {
   backdrop?: string;
   /** From back to front. */
   items: Item[];
+  /** From the oldest to the newest: their order in the scene is that of their items. */
+  layers?: Layer[];
+}
+
+/** The items as they must be shown, once their layers had their say. */
+export function shownItems({ items, layers = [] }: Scene): Item[] {
+  if (layers.length === 0) return items;
+  const byId = new Map(layers.map((layer) => [layer.id, layer]));
+  return items.map((item) => {
+    const layer = item.layer === undefined ? undefined : byId.get(item.layer);
+    if (!layer || !(layer.hidden || layer.locked || layer.during)) return item;
+    const { during } = layer;
+    const both = (item.during ?? during)?.filter((moment) => !during || during.includes(moment));
+    return {
+      ...item,
+      ...((layer.hidden || item.hidden) && { hidden: true }),
+      ...((layer.locked || item.locked) && { locked: true }),
+      ...(both && { during: both }),
+    };
+  });
 }
 
 export interface SceneSummary {
