@@ -55,6 +55,8 @@ export async function readScene(baking: Baking, text: string): Promise<Scene> {
     const id = pictureId(value);
     return id ? pictureRef(renamed.get(id) ?? id) : value;
   };
+  const translateAll = (props: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(props).map(([name, value]) => [name, translate(value)]));
   const { scene } = file;
   return {
     ...scene,
@@ -62,9 +64,15 @@ export async function readScene(baking: Baking, text: string): Promise<Scene> {
     ...(scene.backdrop && { backdrop: translate(scene.backdrop) as string }),
     items: scene.items.map((item) => ({
       ...item,
-      props: Object.fromEntries(
-        Object.entries(item.props).map(([name, value]) => [name, translate(value)]),
-      ),
+      props: translateAll(item.props),
+      ...(item.variants && {
+        variants: Object.fromEntries(
+          Object.entries(item.variants).map(([key, saved]) => [
+            key,
+            { ...saved, props: translateAll(saved.props) },
+          ]),
+        ),
+      }),
     })),
   };
 }

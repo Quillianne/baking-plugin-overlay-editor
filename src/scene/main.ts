@@ -54,7 +54,8 @@ const stage = new Stage({
     onDefinition: (element, { version = 1, props = {} }) =>
       // Only plain data can be sent.
       tell({ type: "definition", element, version, settings: JSON.parse(JSON.stringify(props)) }),
-    onMigrated: (item, version, props) => tell({ type: "migrated", item, version, props }),
+    onMigrated: (item, element, version, props) =>
+      tell({ type: "migrated", item, element, version, props }),
   }),
 });
 baking.extensions<ElementEntry>(ELEMENTS, (entries) => stage.offer(entries));

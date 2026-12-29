@@ -10,8 +10,16 @@ import type {
   Values,
 } from "@bakingcore/overlay";
 import type { ExtensionEntry, Stop } from "@bakingcore/sdk";
-import { pictureId, shownItems, type Item, type Moment, type Scene } from "../shared/scene.ts";
+import {
+  elementKey,
+  pictureId,
+  shownItems,
+  type Item,
+  type Moment,
+  type Scene,
+} from "../shared/scene.ts";
 import { complete, migrate } from "../shared/settings.ts";
+import { savedBy, shownBy } from "../shared/variants.ts";
 import { momentOf, rateOf, type Game } from "./game.ts";
 
 export type Offer = ExtensionEntry<ElementEntry> & {
@@ -35,7 +43,7 @@ export interface StageOptions {
   /** The settings of an element are known once its module is loaded. */
   onDefinition?(element: string, definition: ElementDefinition): void;
   /** Settings saved with an older version of an element were converted. */
-  onMigrated?(item: string, version: number, props: Record<string, unknown>): void;
+  onMigrated?(item: string, element: string, version: number, props: Record<string, unknown>): void;
 }
 
 export type Status =
@@ -45,13 +53,13 @@ export type Status =
   | { is: "missing" }
   | { is: "failed"; message: string };
 
-export const elementKey = (plugin: string, element: string): string => `${plugin}/${element}`;
-
 export class Stage {
   readonly #views = new Map<string, View>();
   #offers = new Map<string, Offer>();
   #scene: Scene | undefined;
   #moment: Moment = "menu";
+  /** What was last checked for each element that an item keeps without showing it. */
+  readonly #checked = new Map<string, string>();
   readonly #stop: Stop;
 
   constructor(private readonly options: StageOptions) {
@@ -105,9 +113,52 @@ export class Stage {
       }
       // Moving the box in the page instead would restart videos and animations.
       view.box.style.zIndex = String(depth);
-      view.update(item, this.#offers.get(elementKey(item.plugin, item.element)), this.#moment);
+      const { key, version, props } = shownBy(item, this.#offers);
+      view.update({ ...item, version, props }, this.#offers.get(key), this.#moment);
+      if (this.options.preview && item.variants) this.#checkOthers(item, key);
     }
   }
+
+  /**
+   * The editor changes the settings that variants share all at once, so it needs
+   * to know those that are not shown, in their latest version.
+   */
+  #checkOthers(item: Item, shown: string): void {
+    for (const { key, version } of savedBy(item)) {
+      const offer = this.#offers.get(key);
+      if (key === shown || !offer) continue;
+      const id = `${item.id} ${key}`;
+      const check = `${version} ${offer.baseUrl}${offer.entry.module}`;
+      if (this.#checked.get(id) === check) continue;
+      this.#checked.set(id, check);
+      loadElement(this.options, offer).then(
+        (definition) => {
+          if (this.#checked.get(id) !== check) return;
+          this.options.onDefinition?.(key, definition);
+          // It may have changed in the meantime.
+          const now = this.#scene?.items.find((one) => one.id === item.id);
+          const saved = now && savedBy(now).find((one) => one.key === key);
+          if (!saved) return;
+          const props = migrate(definition, saved.props, saved.version);
+          if (props === saved.props) return;
+          this.options.onMigrated?.(item.id, key, definition.version ?? 1, props);
+        },
+        // The user will know if it is ever shown.
+        (error: unknown) => console.warn(key, error),
+      );
+    }
+  }
+}
+
+async function loadElement({ load }: StageOptions, offer: Offer): Promise<ElementDefinition> {
+  const url = offer.baseUrl + offer.entry.module;
+  const module = (await (load ? load(url) : import(/* @vite-ignore */ url))) as {
+    default?: ElementDefinition;
+  };
+  if (typeof module.default?.mount !== "function") {
+    throw new Error("the module has no `mount` function in its default export");
+  }
+  return module.default;
 }
 
 /** An element while it is mounted. */
@@ -180,13 +231,8 @@ class View {
     }
     this.#report({ is: "loading" });
     try {
-      const load = this.options.load ?? ((url: string) => import(/* @vite-ignore */ url));
-      const module = (await load(offer.baseUrl + offer.entry.module)) as { default?: unknown };
+      const definition = await loadElement(this.options, offer);
       if (turn !== this.#turn) return;
-      const definition = module.default as ElementDefinition | undefined;
-      if (typeof definition?.mount !== "function") {
-        throw new Error("the module has no `mount` function in its default export");
-      }
       this.#definition = definition;
       this.options.onDefinition?.(elementKey(offer.plugin, offer.entry.id), definition);
       await this.#apply();
@@ -234,7 +280,8 @@ class View {
     const { id: item, version } = this.#item;
     const saved = migrate(definition, this.#item.props, version);
     if (saved !== this.#item.props) {
-      this.options.onMigrated?.(item, definition.version ?? 1, saved);
+      const element = elementKey(offer.plugin, offer.entry.id);
+      this.options.onMigrated?.(item, element, definition.version ?? 1, saved);
     }
     const values = complete(settings, saved);
     for (const [name, setting] of Object.entries(settings)) {
@@ -359,7 +406,8 @@ class View {
 
   #fail(error: unknown): void {
     if (this.#gone) return;
-    console.error(`${this.#item.plugin}/${this.#item.element}`, error);
+    const { plugin, entry } = this.#offer ?? { plugin: "", entry: { id: "" } };
+    console.error(elementKey(plugin, entry.id), error);
     this.#report({ is: "failed", message: error instanceof Error ? error.message : String(error) });
   }
 

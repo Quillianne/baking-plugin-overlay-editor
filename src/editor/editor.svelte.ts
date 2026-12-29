@@ -6,6 +6,7 @@ import type { FromFrame, PreviewSource } from "../scene/preview.ts";
 import {
   ELEMENTS,
   SCENES,
+  elementKey,
   newId,
   shownItems,
   type Item,
@@ -14,7 +15,21 @@ import {
   type SceneSummary,
 } from "../shared/scene.ts";
 import { complete } from "../shared/settings.ts";
-import { elementKey, type Offer, type Status } from "../stage/stage.ts";
+import {
+  UNKNOWN,
+  asVariant,
+  familyOf,
+  keyOf,
+  offerKey,
+  savedBy,
+  shownBy,
+  variantsAmong,
+  wear,
+  withProp,
+  withSaved,
+  type DefinitionOf,
+} from "../shared/variants.ts";
+import type { Offer, Status } from "../stage/stage.ts";
 import { boundsOf, centre, tidy, type Point, type Side } from "./geometry.ts";
 import { History } from "./history.ts";
 import * as items from "./items.ts";
@@ -69,6 +84,10 @@ export class Editor {
   #layer = $state<string>();
   /** The layer that the user chose in the list. What it holds is selected too. */
   readonly layer = $derived(this.scene && layers.layerOf(this.scene, this.#layer));
+
+  readonly #offerByKey = $derived(new Map(this.offers.map((offer) => [offerKey(offer), offer])));
+  /** The offers that are a choice on another element, with that element. */
+  readonly variants = $derived(variantsAmong(this.offers));
 
   readonly #history = new History<Scene>();
   /** The revision that the current scene comes from. */
@@ -221,7 +240,10 @@ export class Editor {
   }
 
   setProp(name: string, value: unknown): void {
-    this.edit((item) => ({ ...item, props: { ...item.props, [name]: value } }), `prop ${name}`);
+    this.edit(
+      (item) => withProp(item, name, value, this.#offerByKey, this.#definition),
+      `prop ${name}`,
+    );
   }
 
   /** While dragging, the scene changes at each move but counts as one change. */
@@ -356,25 +378,62 @@ export class Editor {
 
   // Items
 
+  readonly #definition: DefinitionOf = (key) => this.definitions[key];
+
+  /** The element or the variant that shows an item, as `plugin/element`. */
+  shownBy(item: Item): string {
+    return shownBy(item, this.#offerByKey).key;
+  }
+
   offerOf(item: Item): Offer | undefined {
-    return this.offers.find(
-      ({ plugin, entry }) => plugin === item.plugin && entry.id === item.element,
-    );
+    return this.#offerByKey.get(this.shownBy(item));
   }
 
   definitionOf(item: Item): Definition | undefined {
-    return this.definitions[elementKey(item.plugin, item.element)];
+    return this.definitions[this.shownBy(item)];
   }
 
+  /** The name of the element, whichever variant shows it. */
   titleOf(item: Item): string {
     if (item.name) return item.name;
-    const offer = this.offerOf(item);
+    const offer = this.#offerByKey.get(keyOf(item)) ?? this.offerOf(item);
     return offer ? inLanguage(offer.entry.title) : item.element;
   }
 
   /** Every setting of an item, including those never changed. */
   valuesOf(item: Item): Record<string, unknown> {
-    return complete(this.definitionOf(item)?.settings ?? {}, item.props);
+    const { key, props } = shownBy(item, this.#offerByKey);
+    return complete(this.definitions[key]?.settings ?? {}, props);
+  }
+
+  /** As part of its family, if it was placed before its element was a variant. */
+  #inFamily(item: Item): Item {
+    return asVariant(item, this.#offerByKey.get(keyOf(item))?.entry.variantOf);
+  }
+
+  /** The element an item is a version of. */
+  originalOf(item: Item): string {
+    return keyOf(this.#inFamily(item));
+  }
+
+  /** Everything that can show an item, the original first. */
+  familyOf(item: Item): Offer[] {
+    return familyOf(this.originalOf(item), this.offers);
+  }
+
+  /** An item as another member of its family would show it. */
+  worn(item: Item, key: string): Item {
+    return wear(this.#inFamily(item), key, this.#offerByKey, this.#definition);
+  }
+
+  /** The settings that an item would have then. */
+  savedAs(item: Item, key: string) {
+    return savedBy(this.worn(item, key)).find((saved) => saved.key === key);
+  }
+
+  /** Shows the selected items with another member of their family. */
+  wear(key: string): void {
+    this.edit((item) => this.worn(item, key));
   }
 
   /** Adds an element around a point, or in the middle of the scene. */
@@ -383,7 +442,7 @@ export class Editor {
     const { width, height } = entry.size;
     const layer = this.#layerForNew();
     const middle = at ?? centre({ x: 0, y: 0, width: this.scene.width, height: this.scene.height });
-    const item: Item = {
+    const added: Item = {
       id: newId(),
       plugin,
       element: entry.id,
@@ -396,6 +455,7 @@ export class Editor {
       ...(layer && { layer }),
       props: {},
     };
+    const item = asVariant(added, entry.variantOf);
     // Several in a row must not hide each other.
     if (!at) {
       while (this.scene.items.some((other) => other.x === item.x && other.y === item.y)) {
@@ -559,8 +619,10 @@ export class Editor {
         break;
       }
       case "migrated": {
-        const { item, version, props } = message;
-        this.#correct((one) => (one.id === item ? { ...one, version, props } : one));
+        const { item, element, version, props } = message;
+        this.#correct((one) =>
+          one.id === item ? withSaved(one, element, { version, props }) : one,
+        );
         break;
       }
     }
@@ -569,11 +631,10 @@ export class Editor {
   /** New items have no settings yet, so any version suits them. */
   #adopt(element: string, version: number): void {
     this.#correct((one) =>
-      elementKey(one.plugin, one.element) === element &&
-      one.version !== version &&
-      Object.keys(one.props).length === 0
-        ? { ...one, version }
-        : one,
+      savedBy(one)
+        .filter((saved) => saved.key === element && saved.version !== version)
+        .filter(({ version, props }) => version === UNKNOWN || Object.keys(props).length === 0)
+        .reduce((next, { props }) => withSaved(next, element, { version, props }), one),
     );
   }
 

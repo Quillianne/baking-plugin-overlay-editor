@@ -59,7 +59,8 @@ export function migrate(
 ): Record<string, unknown> {
   const current = definition.version ?? 1;
   // Going back to an older plugin: what still fits is kept.
-  if (from >= current || !definition.migrate) return saved;
+  // At 0, the element was never seen: the values are recent, but of no known version.
+  if (from === 0 || from >= current || !definition.migrate) return saved;
   return definition.migrate(structuredClone(saved), from) ?? saved;
 }
 

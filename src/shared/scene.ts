@@ -8,13 +8,23 @@ export const PAGE = "scene";
 export const moments = ["menu", "countdown", "playing", "goal", "replay", "ended"] as const;
 export type Moment = (typeof moments)[number];
 
-export interface Item {
+/** The settings of an element, and the version of it that they are for. */
+export interface Saved {
+  version: number;
+  props: Record<string, unknown>;
+}
+
+export const elementKey = (plugin: string, element: string): string => `${plugin}/${element}`;
+
+export interface Item extends Saved {
   id: string;
   /** The plugin that offers the element, and its `id` there. */
   plugin: string;
   element: string;
-  /** Version of the settings in `props`. */
-  version: number;
+  /** The variant that shows it, as `plugin/element`. The element itself if absent. */
+  variant?: string;
+  /** The settings of each variant that was chosen once. */
+  variants?: Record<string, Saved>;
   /** Given by the user. */
   name?: string;
   x: number;
@@ -32,7 +42,6 @@ export interface Item {
   layer?: string;
   /** When to show it. Always if absent. */
   during?: Moment[];
-  props: Record<string, unknown>;
 }
 
 /** Holds items that are shown, hidden and locked together. */
@@ -101,7 +110,8 @@ export function pictureId(value: unknown): string | undefined {
 
 /** Every picture a scene needs. */
 export function picturesOf(scene: Scene): Set<string> {
-  const values = [scene.backdrop, ...scene.items.flatMap((item) => Object.values(item.props))];
+  const saved = scene.items.flatMap((item) => [item, ...Object.values(item.variants ?? {})]);
+  const values = [scene.backdrop, ...saved.flatMap(({ props }) => Object.values(props))];
   return new Set(values.map(pictureId).filter((id) => id !== undefined));
 }
 

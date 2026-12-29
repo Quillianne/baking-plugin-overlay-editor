@@ -16,4 +16,4 @@ export type FromFrame =
   | { type: "hello" }
   | { type: "status"; item: string; status: Status }
   | { type: "definition"; element: string; version: number; settings: Settings }
-  | { type: "migrated"; item: string; version: number; props: Record<string, unknown> };
+  | { type: "migrated"; item: string; element: string; version: number; props: Record<string, unknown> };

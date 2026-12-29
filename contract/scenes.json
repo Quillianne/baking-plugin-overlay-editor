@@ -1,6 +1,6 @@
 {
   "name": "baking.scenes",
-  "version": "1.1",
+  "version": "1.2",
   "description": "The overlays made by the user.",
   "data": {
     "list": {
@@ -76,7 +76,24 @@
                     "id": { "type": "string", "pattern": "^[a-z0-9]{1,32}$" },
                     "plugin": { "type": "string" },
                     "element": { "type": "string" },
-                    "version": { "description": "Version of the settings.", "type": "integer" },
+                    "version": { "description": "Version of the settings, 0 when its element was never seen.", "type": "integer" },
+                    "variant": {
+                      "description": "The variant that shows it, as `plugin/element`. The element itself if absent, or without the plugin of the variant.",
+                      "type": "string"
+                    },
+                    "variants": {
+                      "description": "The settings of each variant that was chosen once.",
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "required": ["version", "props"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "version": { "type": "integer" },
+                          "props": { "type": "object" }
+                        }
+                      }
+                    },
                     "name": { "type": "string", "maxLength": 100 },
                     "x": { "type": "number" },
                     "y": { "type": "number" },
