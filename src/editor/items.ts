@@ -41,32 +41,25 @@ export function copies(originals: Item[], shift: number): Item[] {
 
 export type Direction = "front" | "forward" | "backward" | "back";
 
-export function reorder(items: Item[], ids: Ids, direction: Direction): Item[] {
-  const moved = pick(items, ids);
-  const others = remove(items, ids);
+/** Moves some of a list, whose front is at its end. */
+export function shift<T>(list: T[], moves: (one: T) => boolean, direction: Direction): T[] {
+  const moved = list.filter(moves);
+  const others = list.filter((one) => !moves(one));
   if (direction === "front") return [...others, ...moved];
   if (direction === "back") return [...moved, ...others];
-  const next = [...items];
+  const next = [...list];
   // Starts from the side they go to, so that they keep their own order.
   const forward = direction === "forward";
   const indexes = [...next.keys()];
   for (const index of forward ? indexes.reverse() : indexes) {
     const target = forward ? index + 1 : index - 1;
-    const [item, other] = [next[index], next[target]];
-    if (item && other && ids.has(item.id) && !ids.has(other.id)) {
+    const [one, other] = [next[index], next[target]];
+    if (one !== undefined && other !== undefined && moves(one) && !moves(other)) {
       next[index] = other;
-      next[target] = item;
+      next[target] = one;
     }
   }
   return next;
-}
-
-/** Puts items just before another one in the list, or at the end. */
-export function moveBefore(items: Item[], ids: Ids, before: string | undefined): Item[] {
-  if (before !== undefined && ids.has(before)) return items;
-  const others = remove(items, ids);
-  const place = others.findIndex(({ id }) => id === before);
-  return others.toSpliced(place < 0 ? others.length : place, 0, ...pick(items, ids));
 }
 
 /** What moves as one: a group, or an item on its own. */

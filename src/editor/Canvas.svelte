@@ -102,7 +102,7 @@
 
   // The mouse
 
-  const visible = $derived((scene?.items ?? []).filter((item) => !item.hidden));
+  const visible = $derived(editor.shown.filter((item) => !item.hidden));
   const box = $derived(
     editor.selected.length === 1
       ? (editor.selected[0] as Item)
@@ -415,7 +415,7 @@
 
     <svg aria-hidden="true">
       {#each editor.selected as item (item.id)}
-        <polygon points={outline(item)} class={[item.locked && "locked"]} />
+        <polygon points={outline(item)} class={[!editor.editable.has(item.id) && "locked"]} />
       {/each}
       {#if editor.selected.length > 1 && box}
         {const { x, y } = $derived(view.toScreen(box))}

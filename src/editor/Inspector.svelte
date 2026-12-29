@@ -43,11 +43,18 @@
   const place = (change: Partial<Item>) =>
     editor.edit((item) => ({ ...item, ...change }), Object.keys(change).join());
 
-  function during(moment: Moment, on: boolean) {
-    const now = new Set(first?.during ?? moments);
-    if (on) now.add(moment);
-    else now.delete(moment);
-    place({ during: moments.filter((one) => now.has(one)) });
+  const layer = $derived(editor.layer);
+  const layers = $derived(editor.scene?.layers ?? []);
+  /** The layer that holds everything selected, "" for none. */
+  const holder = $derived.by(() => {
+    const ids = new Set(selected.map((i) => layers.find(({ id }) => id === i.layer)?.id ?? ""));
+    return ids.size === 1 ? [...ids][0] : undefined;
+  });
+
+  const limiting = $derived(layers.find(({ id, during }) => id === holder && during));
+
+  function toggled(during: Moment[], moment: Moment, on: boolean): Moment[] {
+    return moments.filter((one) => (one === moment ? on : during.includes(one)));
   }
 
   const BACKDROPS = ["dark", "light", "grid"] as const;
@@ -59,7 +66,68 @@
   </button>
 {/snippet}
 
-{#if first}
+{#snippet visibility(
+  during: Moment[] | undefined,
+  disabled: boolean,
+  onchange: (during: Moment[] | undefined) => void,
+)}
+  <h3>{t("visible")}</h3>
+  <select
+    aria-label={t("visible")}
+    {disabled}
+    value={during ? "sometimes" : "always"}
+    onchange={(event) =>
+      onchange(event.currentTarget.value === "always" ? undefined : ["countdown", "playing", "goal"])}
+  >
+    <option value="always">{t("always")}</option>
+    <option value="sometimes">{t("sometimes")}</option>
+  </select>
+  {#if during}
+    <div class="pair">
+      {#each moments as moment (moment)}
+        <label class="row">
+          <input
+            type="checkbox"
+            {disabled}
+            checked={during.includes(moment)}
+            onchange={(event) => onchange(toggled(during, moment, event.currentTarget.checked))}
+          />
+          {t(moment)}
+        </label>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
+{#if layer}
+  <section>
+    <h2>{layer.name}</h2>
+    <div class="tools" role="toolbar" aria-label={t("order")}>
+      {#each directions as direction (direction)}
+        {@render tool(direction, t(direction), () => editor.reorder(direction), selected.length === 0)}
+      {/each}
+      {@render tool("copy", t("duplicate"), () => editor.duplicate())}
+      {@render tool("ungroup", t("dissolve"), () => editor.dissolveLayer(layer.id))}
+      {@render tool("trash", t("delete"), () => editor.remove(), layer.locked)}
+    </div>
+    <label class="field">
+      {t("name")}
+      <input
+        type="text"
+        maxlength="100"
+        value={layer.name}
+        oninput={(event) => {
+          const name = event.currentTarget.value.trim();
+          if (name) editor.editLayer(layer.id, { name }, `layer ${layer.id}`);
+        }}
+        onblur={(event) => (event.currentTarget.value = layer.name)}
+      />
+    </label>
+  </section>
+  <section>
+    {@render visibility(layer.during, false, (during) => editor.editLayer(layer.id, { during }))}
+  </section>
+{:else if first}
   <section>
     <h2>{alone ? editor.titleOf(first) : t("selected", { n: selected.length })}</h2>
     {#if alone && status?.is === "missing"}
@@ -110,6 +178,22 @@
     </div>
   </section>
 
+  <section>
+    <h3>{t("layer")}</h3>
+    <select
+      aria-label={t("layer")}
+      value={holder}
+      onchange={(event) => editor.moveToLayer(event.currentTarget.value || undefined)}
+    >
+      {#if holder === undefined}<option value={undefined} hidden></option>{/if}
+      <option value="">{t("noLayerChosen")}</option>
+      {#each layers.toReversed() as { id, name } (id)}
+        <option value={id}>{name}</option>
+      {/each}
+      <option value="new">{t("newLayer")}</option>
+    </select>
+  </section>
+
   {#each groups as [title, settings] (title)}
     <section>
       {#if title}<h3>{title}</h3>{/if}
@@ -127,32 +211,8 @@
   {/each}
 
   <section>
-    <h3>{t("visible")}</h3>
-    <select
-      aria-label={t("visible")}
-      disabled={frozen}
-      value={first.during ? "sometimes" : "always"}
-      onchange={(event) =>
-        place({ during: event.currentTarget.value === "always" ? undefined : ["countdown", "playing", "goal"] })}
-    >
-      <option value="always">{t("always")}</option>
-      <option value="sometimes">{t("sometimes")}</option>
-    </select>
-    {#if first.during}
-      <div class="pair">
-        {#each moments as moment (moment)}
-          <label class="row">
-            <input
-              type="checkbox"
-              disabled={frozen}
-              checked={first.during.includes(moment)}
-              onchange={(event) => during(moment, event.currentTarget.checked)}
-            />
-            {t(moment)}
-          </label>
-        {/each}
-      </div>
-    {/if}
+    {@render visibility(first.during, frozen, (during) => place({ during }))}
+    {#if limiting}<p class="soft">{t("layerMoments", { name: limiting.name })}</p>{/if}
   </section>
 {:else if editor.scene}
   {const scene = $derived(editor.scene)}

@@ -268,3 +268,73 @@ test("keeps the same preview while a scene changes", async ({ page, editor }) =>
   await expect(editor.items).toHaveCount(2);
   expect(loads).toBe(0);
 });
+
+test("layers hold elements and decide when they are shown", async ({ page, editor }) => {
+  await editor.add("Shape");
+  await editor.add("Text");
+  await page.getByRole("tab", { name: "Layers" }).click();
+  await page.getByRole("button", { name: "New layer" }).click();
+  const rows = page.locator(".left li[data-id]");
+  await expect(rows).toHaveText(["Layer 1", "Text", "Shape"]);
+  await page.locator("aside.right").getByLabel("Name").fill("Goals");
+
+  const middle = async (row: number, part = 0.5) => {
+    const box = await rows.nth(row).boundingBox();
+    if (!box) throw new Error("this row is not shown");
+    return { x: box.x + 60, y: box.y + box.height * part };
+  };
+  const drag = async (row: number, to: { x: number; y: number }) => {
+    const from = await middle(row);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+  };
+  await drag(2, await middle(0, 0.7));
+  await expect(rows).toHaveText(["Goals", "Shape", "Text"]);
+  let scene = await editor.saved();
+  const id = scene.layers?.[0]?.id;
+  expect(scene.items.map(({ element, layer }) => [element, layer])).toEqual([
+    ["text", undefined],
+    ["shape", id],
+  ]);
+
+  await rows.nth(0).getByRole("button", { name: "Goals", exact: true }).click();
+  const visible = page.locator("aside.right").getByRole("combobox", { name: "Visible" });
+  await visible.selectOption("At some moments");
+  await page.getByLabel("Kick-off").uncheck();
+  await page.getByLabel("In play").uncheck();
+  // Dimmed at the other moments, as for an element.
+  await expect(editor.items.nth(0)).toHaveCSS("opacity", "0.25");
+  await expect(editor.items.nth(1)).toHaveCSS("opacity", "1");
+  scene = await editor.saved();
+  expect(scene.layers?.[0]?.during).toEqual(["goal"]);
+  const obs = await page.context().newPage();
+  await obs.goto(await editor.baking.pages.address("scene", scene.id));
+  // Here, from back to front.
+  await expect(obs.locator(".item").nth(0)).toBeVisible();
+  await expect(obs.locator(".item").nth(1)).toBeHidden();
+  await obs.close();
+
+  await page.getByRole("button", { name: "Hide: Goals" }).click();
+  await expect(editor.items.filter({ visible: true })).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(editor.items.filter({ visible: true })).toHaveCount(2);
+
+  // New elements go where the user is working.
+  await page.getByRole("tab", { name: "Add" }).click();
+  await editor.add("Picture");
+  await expect(page.getByRole("combobox", { name: "Layer" })).toHaveValue(id as string);
+  await page.getByRole("combobox", { name: "Layer" }).selectOption("None");
+  await page.getByRole("tab", { name: "Layers" }).click();
+  await expect(rows).toHaveText(["Picture", "Goals", "Shape", "Text"]);
+
+  await rows.nth(1).getByRole("button", { name: "Goals", exact: true }).click();
+  await page.getByRole("button", { name: "Delete the layer, keep its elements" }).click();
+  await expect(rows).toHaveText(["Picture", "Shape", "Text"]);
+  await page.keyboard.press("Control+z");
+  await rows.nth(1).getByRole("button", { name: "Goals", exact: true }).click();
+  await page.keyboard.press("Delete");
+  await expect(rows).toHaveText(["Picture", "Text"]);
+  expect((await editor.saved()).layers).toEqual([]);
+});

@@ -24,6 +24,8 @@
     back: "M12 4v12M7 12l5 5 5-5M5 20h14",
     group: "M4 4h4M4 4v4M20 4h-4M20 4v4M4 20h4M4 20v-4M20 20h-4M20 20v-4M8 8h5v5H8zM11 11h5v5h-5z",
     ungroup: "M4 4h8v8H4zM12 12h8v8h-8z",
+    chevron: "m9 6 6 6-6 6",
+    clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2",
     copy: "M9 9h11v11H9zM5 15H4V4h11v1",
     trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     reset: "M4 5v5h5M4.6 10a8 8 0 1 1-.4 4",

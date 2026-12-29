@@ -7,7 +7,9 @@ import {
   ELEMENTS,
   SCENES,
   newId,
+  shownItems,
   type Item,
+  type Layer,
   type Scene,
   type SceneSummary,
 } from "../shared/scene.ts";
@@ -16,6 +18,7 @@ import { elementKey, type Offer, type Status } from "../stage/stage.ts";
 import { boundsOf, centre, tidy, type Point, type Side } from "./geometry.ts";
 import { History } from "./history.ts";
 import * as items from "./items.ts";
+import * as layers from "./layers.ts";
 import { inLanguage, t } from "./language.ts";
 
 const CLIPBOARD = "baking-overlay-items";
@@ -57,10 +60,15 @@ export class Editor {
   canRedo = $state(false);
 
   readonly selected = $derived(items.pick(this.scene?.items ?? [], this.selection));
+  /** The items as they are shown: a layer can hide and lock what it holds. */
+  readonly shown = $derived(this.scene ? shownItems(this.scene) : []);
   /** What moves and changes: locked items stay as they are. */
   readonly editable = $derived(
-    new Set(this.selected.filter((item) => !item.locked).map(({ id }) => id)),
+    new Set(items.pick(this.shown, this.selection).filter((i) => !i.locked).map(({ id }) => id)),
   );
+  #layer = $state<string>();
+  /** The layer that the user chose in the list. What it holds is selected too. */
+  readonly layer = $derived(this.scene && layers.layerOf(this.scene, this.#layer));
 
   readonly #history = new History<Scene>();
   /** The revision that the current scene comes from. */
@@ -171,7 +179,7 @@ export class Editor {
     this.#history.clear();
     this.#historyChanged();
     if (!same) this.statuses = {};
-    this.select(same ? this.selection : []);
+    this.#selectAgain(same);
     this.saving = { is: "saved" };
   }
 
@@ -192,7 +200,19 @@ export class Editor {
   changeItems(change: (items: Item[]) => Item[], kind?: string): void {
     if (!this.scene) return;
     const next = change(this.scene.items);
-    if (next !== this.scene.items) this.change({ items: next }, kind);
+    if (next !== this.scene.items) this.change(layers.gather({ ...this.scene, items: next }), kind);
+  }
+
+  /** Changes the layers, or the order of what they hold. */
+  #arrange(change: (scene: Scene) => Scene, kind?: string): void {
+    const { scene } = this;
+    if (!scene) return;
+    const next = change(scene);
+    const same =
+      next.layers === scene.layers &&
+      next.items.length === scene.items.length &&
+      next.items.every((item, index) => item === scene.items[index]);
+    if (!same) this.change(next, kind);
   }
 
   /** Changes the selected items that are not locked. */
@@ -240,7 +260,7 @@ export class Editor {
     if (!next) return;
     this.scene = next;
     this.#historyChanged();
-    this.select(this.selection);
+    this.#selectAgain(true);
     this.#saveSoon();
   }
 
@@ -307,6 +327,20 @@ export class Editor {
     const all = this.scene?.items ?? [];
     const known = new Set(items.pick(all, new Set(ids)).map(({ id }) => id));
     this.selection = alone ? known : items.withGroups(all, known);
+    this.#layer = undefined;
+  }
+
+  selectLayer(id: string): void {
+    if (!this.scene) return;
+    this.select(layers.itemsOf(this.scene, id).map((item) => item.id), { alone: true });
+    this.#layer = id;
+  }
+
+  /** After the scene was replaced: what is gone is no longer selected. */
+  #selectAgain(same: boolean): void {
+    const layer = this.#layer;
+    if (same && layer && this.scene && layers.layerOf(this.scene, layer)) this.selectLayer(layer);
+    else this.select(same ? this.selection : []);
   }
 
   toggle(id: string): void {
@@ -317,7 +351,7 @@ export class Editor {
   }
 
   selectAll(): void {
-    this.select((this.scene?.items ?? []).filter((i) => !i.locked && !i.hidden).map((i) => i.id));
+    this.select(this.shown.filter((i) => !i.locked && !i.hidden).map((i) => i.id));
   }
 
   // Items
@@ -347,6 +381,7 @@ export class Editor {
   add({ plugin, entry }: Offer, at?: Point): void {
     if (!this.scene) return;
     const { width, height } = entry.size;
+    const layer = this.#layerForNew();
     const middle = at ?? centre({ x: 0, y: 0, width: this.scene.width, height: this.scene.height });
     const item: Item = {
       id: newId(),
@@ -358,6 +393,7 @@ export class Editor {
       y: tidy(middle.y - height / 2),
       width,
       height,
+      ...(layer && { layer }),
       props: {},
     };
     // Several in a row must not hide each other.
@@ -371,14 +407,80 @@ export class Editor {
     this.select([item.id]);
   }
 
+  /** The layer where the user is working, unless nothing can be done there. */
+  #layerForNew(): string | undefined {
+    if (!this.scene) return undefined;
+    const holders = new Set(this.selected.map(({ layer }) => layer));
+    const [only] = holders.size === 1 ? holders : [];
+    const layer = this.layer ?? layers.layerOf(this.scene, only);
+    return layer && !layer.hidden && !layer.locked ? layer.id : undefined;
+  }
+
+  /** With the layer, if the user chose one and nothing in it is locked. */
   remove(): void {
-    const { editable } = this;
-    if (editable.size > 0) this.changeItems((all) => items.remove(all, editable));
-    this.select(this.selection.difference(editable));
+    const { editable, layer } = this;
+    const kept = this.selection.difference(editable);
+    this.#arrange((scene) => {
+      const next =
+        editable.size > 0 ? { ...scene, items: items.remove(scene.items, editable) } : scene;
+      return layer && !layer.locked && kept.size === 0 ? layers.removeLayer(next, layer.id) : next;
+    });
+    this.select(kept);
   }
 
   duplicate(): void {
-    this.#addCopies(this.selected, 20);
+    const { scene, layer } = this;
+    if (!scene || !layer) {
+      this.#addCopies(this.selected, 20);
+      return;
+    }
+    const name = t("copyOf", { name: layer.name }).slice(0, 100);
+    const { scene: next, id } = layers.duplicateLayer(scene, layer.id, name);
+    this.change(next);
+    this.selectLayer(id);
+  }
+
+  // Layers
+
+  addLayer(): string | undefined {
+    if (!this.scene) return undefined;
+    const names = new Set(this.scene.layers?.map(({ name }) => name));
+    let n = names.size + 1;
+    while (names.has(t("layerName", { n }))) n++;
+    const { scene, id } = layers.addLayer(this.scene, t("layerName", { n }));
+    this.change(scene);
+    this.selectLayer(id);
+    return id;
+  }
+
+  /** Puts the selected items in a layer, a new one if it is `"new"`, or in none. */
+  moveToLayer(to: string | undefined): void {
+    const { selection, scene } = this;
+    if (!scene) return;
+    if (to === "new") {
+      const made = this.addLayer();
+      // Undone together with the new layer.
+      if (made && this.scene) this.scene = layers.setLayer(this.scene, selection, made);
+    } else this.#arrange((now) => layers.setLayer(now, selection, to));
+    this.select(selection, { alone: true });
+  }
+
+  editLayer(id: string, change: Partial<Layer>, kind?: string): void {
+    this.#arrange((scene) => layers.editLayer(scene, id, change), kind);
+  }
+
+  /** What it holds stays in the scene. */
+  dissolveLayer(id: string): void {
+    this.#arrange((scene) => layers.removeLayer(scene, id));
+    this.select(this.selection);
+  }
+
+  dropItems(ids: ReadonlySet<string>, target: layers.Target): void {
+    this.#arrange((scene) => layers.dropItems(scene, ids, target));
+  }
+
+  dropLayer(id: string, target: layers.Target): void {
+    this.#arrange((scene) => layers.dropLayer(scene, id, target));
   }
 
   /** As text, so that items can go from one scene or window to another. */
@@ -417,7 +519,7 @@ export class Editor {
   }
 
   reorder(direction: items.Direction): void {
-    this.changeItems((all) => items.reorder(all, this.selection, direction));
+    this.#arrange((scene) => layers.reorder(scene, this.selection, direction));
   }
 
   align(side: Side): void {

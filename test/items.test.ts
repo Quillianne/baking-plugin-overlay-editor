@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { History } from "../src/editor/history.ts";
-import { align, copies, distribute, group, moveBefore, reorder, withGroups } from "../src/editor/items.ts";
+import { align, copies, distribute, group, shift, withGroups, type Direction } from "../src/editor/items.ts";
 import type { Item } from "../src/shared/scene.ts";
 
 const item = (id: string, more: Partial<Item> = {}): Item => ({
@@ -11,14 +11,13 @@ const set = (text: string) => new Set(text);
 const items = [..."abcd"].map((id) => item(id));
 
 test("changes the order", () => {
-  expect(names(reorder(items, set("ab"), "forward"))).toBe("cabd");
-  expect(names(reorder(items, set("cd"), "forward"))).toBe("abcd");
-  expect(names(reorder(items, set("bd"), "backward"))).toBe("badc");
-  expect(names(reorder(items, set("ac"), "front"))).toBe("bdac");
-  expect(names(reorder(items, set("bd"), "back"))).toBe("bdac");
-  expect(names(moveBefore(items, set("ad"), "c"))).toBe("badc");
-  expect(names(moveBefore(items, set("a"), undefined))).toBe("bcda");
-  expect(moveBefore(items, set("a"), "a")).toBe(items);
+  const order = (ids: string, direction: Direction) =>
+    names(shift(items, ({ id }) => ids.includes(id), direction));
+  expect(order("ab", "forward")).toBe("cabd");
+  expect(order("cd", "forward")).toBe("abcd");
+  expect(order("bd", "backward")).toBe("badc");
+  expect(order("ac", "front")).toBe("bdac");
+  expect(order("bd", "back")).toBe("bdac");
 });
 
 test("groups are selected, copied and aligned as one", () => {
