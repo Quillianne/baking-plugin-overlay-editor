@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { choice, choices, color, number, toggle } from "@bakingcore/overlay-elements";
-import { complete, isShown, migrate, translate } from "../src/shared/settings.ts";
+import { complete, isShown, migrate, shared, translate } from "../src/shared/settings.ts";
 
 const settings = {
   tint: color("#ffffff"),

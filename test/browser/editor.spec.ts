@@ -118,6 +118,19 @@ test("changes settings and shows the result at once", async ({ editor }) => {
   await expect(editor.field("Shadow colour")).toBeVisible();
 });
 
+test("changes at once a setting that different elements share", async ({ editor, page }) => {
+  await editor.add("Shape");
+  await editor.add("Text");
+  await page.keyboard.press("Control+a");
+  await expect(page.getByRole("heading", { name: "2 elements selected" })).toBeVisible();
+  // Each has a colour, and only one has a slant.
+  await expect(editor.field("Slant")).toHaveCount(0);
+  await editor.field("Colour").fill("#ff0000");
+  const { items } = await editor.saved();
+  // The one shown first keeps its own opacity.
+  for (const { props } of items) expect(props.color).toMatch(/^#ff0000/);
+});
+
 test("orders, hides, locks and renames in the layers", async ({ editor, page }) => {
   await editor.add("Shape");
   await editor.add("Text");
