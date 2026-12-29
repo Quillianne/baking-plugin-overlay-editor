@@ -1,5 +1,5 @@
 {
-  "id": "baking.overlay",
+  "id": "baking.overlay-editor",
   "name": "Overlay",
   "version": "1.0.0",
   "api": 1,
@@ -36,7 +36,7 @@
   },
   "extends": [
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "text",
         "title": {
@@ -52,7 +52,7 @@
       }
     },
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "image",
         "title": {
@@ -68,7 +68,7 @@
       }
     },
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "shape",
         "title": {

@@ -12,10 +12,10 @@ in `baking.json`:
   "api": 1,
   "author": "Me",
   "license": "MIT",
-  "uses": { "baking.overlay": "1.0" },
+  "uses": { "baking.overlay-editor": "1.0" },
   "extends": [
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "ball",
         "title": { "en": "Ball speed", "fr": "Vitesse de la balle" },

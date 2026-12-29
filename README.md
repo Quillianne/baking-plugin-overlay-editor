@@ -23,7 +23,7 @@ The interface is in English and French.
 ## Make your own elements
 
 See [the guide](docs/elements.md) and [an example](examples/ball-speed). The
-elements work with any editor that provides the contract `baking.overlay`.
+elements work with any editor that provides the contract `baking.overlay-editor`.
 
 ## Develop
 
@@ -58,5 +58,5 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). The `contract` and `examples` folders,
 which elements are built from, are under the MIT licence.
 
 As an additional permission under section 7 of the GPL, an element that only uses
-the contract `baking.overlay` may be under any licence, even though it runs in the
+the contract `baking.overlay-editor` may be under any licence, even though it runs in the
 same page as this plugin.
