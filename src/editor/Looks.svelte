@@ -104,7 +104,7 @@
         {#if status?.is === "failed"}
           <span class="problem">{t("failed", { message: status.message })}</span>
         {:else}
-          <span class="soft">{offer.pluginName ?? offer.plugin}</span>
+          <span class="soft">{offer.pluginName}</span>
         {/if}
       </span>
     </button>
