@@ -56,7 +56,7 @@ The folder [`ball-speed`](../examples/ball-speed) is a complete example. To try 
 with a simulated match, and without the game:
 
 ```sh
-baking dev path/to/baking-plugin-overlay examples/ball-speed
+baking dev path/to/baking-plugin-overlay-editor examples/ball-speed
 ```
 
 ## `mount(root, ctx)`

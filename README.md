@@ -1,4 +1,4 @@
-# Overlay
+# Overlay Editor
 
 A plugin for [BakingCore](https://github.com/Quillianne/BakingCore) to build
 overlays with the mouse, and show them in OBS or above the game.
