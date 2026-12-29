@@ -27,7 +27,7 @@
   /** Plugins whose elements the user does not want to see. */
   let closed = $state.raw<ReadonlySet<string>>(new Set());
 
-  const matches = ({ plugin, pluginName = "", entry }: Offer) =>
+  const matches = ({ plugin, pluginName, entry }: Offer) =>
     plain(
       [inLanguage(entry.title), inLanguage(entry.description ?? ""), plugin, pluginName].join(" "),
     ).includes(wanted);

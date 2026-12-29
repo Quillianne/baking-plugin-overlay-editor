@@ -22,10 +22,7 @@ import { complete, migrate } from "../shared/settings.ts";
 import { savedBy, shownBy } from "../shared/variants.ts";
 import { momentOf, rateOf, type Game } from "./game.ts";
 
-export type Offer = ExtensionEntry<ElementEntry> & {
-  /** Older versions of BakingCore do not say it. */
-  pluginName?: string;
-};
+export type Offer = ExtensionEntry<ElementEntry>;
 
 export interface StageOptions {
   root: HTMLElement;

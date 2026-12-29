@@ -182,6 +182,7 @@ export default defineElement({
 });
 ```
 
-It is under the MIT licence, and not on npm yet: install it from its folder.
+It is [on npm](https://www.npmjs.com/package/@bakingcore/overlay-elements), under the
+MIT licence: `npm install --save-dev @bakingcore/overlay-elements @bakingcore/sdk`.
 Browsers do not find packages by name, so bundle your module, for example with
 esbuild or Vite. Keep the name of the file the same from one version to the next.

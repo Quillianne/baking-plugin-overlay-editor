@@ -16,7 +16,7 @@ export function byPlugin(offers: readonly Offer[], own: string): OfferGroup[] {
     const { plugin, pluginName } = offer;
     const group = groups.get(plugin);
     if (group) group.offers.push(offer);
-    else groups.set(plugin, { plugin, name: pluginName ?? plugin, offers: [offer] });
+    else groups.set(plugin, { plugin, name: pluginName, offers: [offer] });
   }
   return [...groups.values()].sort(
     (a, b) =>
