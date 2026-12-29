@@ -18,11 +18,14 @@ interface App {
   baking: Baking;
 }
 
-export const test = base.extend<{ app: App; editor: EditorPage }>({
-  app: async ({}, use) => {
+export const test = base.extend<{ plugins: string[]; app: App; editor: EditorPage }>({
+  /** Those that run with the editor, from the folder of this repository. */
+  plugins: [["examples/ball-speed", "test/browser/fixtures/troubles"], { option: true }],
+
+  app: async ({ plugins }, use) => {
     const home = await mkdtemp(join(tmpdir(), "baking-overlay-"));
-    const plugins = [folder("../.."), folder("../../examples/ball-speed"), folder("fixtures/troubles")];
-    const child = spawn(process.env.BAKING ?? "baking", ["dev", "--port", "0", "--speed", "4", ...plugins], {
+    const folders = ["", ...plugins].map((path) => folder(`../../${path}`));
+    const child = spawn(process.env.BAKING ?? "baking", ["dev", "--port", "0", "--speed", "4", ...folders], {
       env: { ...process.env, HOME: home, USERPROFILE: home },
     });
     let output = "";
@@ -78,7 +81,7 @@ export class EditorPage {
     readonly page: Page,
     readonly baking: Baking,
   ) {
-    this.frame = page.frameLocator("iframe");
+    this.frame = page.frameLocator(".scene iframe");
     this.items = this.frame.locator(".item");
   }
 

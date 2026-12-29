@@ -9,6 +9,7 @@
   import Icon, { type IconName } from "./Icon.svelte";
   import type { Direction } from "./items.ts";
   import { inLanguage, t } from "./language.ts";
+  import Looks from "./Looks.svelte";
   import NumberField from "./NumberField.svelte";
   import PictureField from "./PictureField.svelte";
 
@@ -20,7 +21,18 @@
   const alone = $derived(selected.length === 1);
   const frozen = $derived(editor.editable.size === 0);
   const alike = $derived(
-    selected.every((i) => i.plugin === first?.plugin && i.element === first.element),
+    selected.every((i) => first && editor.shownBy(i) === editor.shownBy(first)),
+  );
+  /** What can show the selected items, when they are all versions of one element. */
+  const looks = $derived(
+    first && selected.every((i) => editor.originalOf(i) === editor.originalOf(first))
+      ? editor.familyOf(first)
+      : [],
+  );
+  const pluginOf = (key: string) => key.slice(0, key.indexOf("/"));
+  /** The plugin of the chosen variant, when something else has to replace it. */
+  const absent = $derived(
+    first?.variant && editor.shownBy(first) !== first.variant ? pluginOf(first.variant) : undefined,
   );
   const status = $derived(first && editor.statuses[first.id]);
   const definition = $derived(first && alike ? editor.definitionOf(first) : undefined);
@@ -131,7 +143,7 @@
   <section>
     <h2>{alone ? editor.titleOf(first) : t("selected", { n: selected.length })}</h2>
     {#if alone && status?.is === "missing"}
-      <p class="notice">{t("missingHelp", { plugin: first.plugin })}</p>
+      <p class="notice">{t("missingHelp", { plugin: pluginOf(editor.shownBy(first)) })}</p>
     {:else if alone && status?.is === "failed"}
       <p class="notice">{t("failed", { message: status.message })}</p>
     {/if}
@@ -157,6 +169,16 @@
       {@render tool("trash", t("delete"), () => editor.remove(), frozen)}
     </div>
   </section>
+
+  {#if looks.length > 1 || absent}
+    <section>
+      <h3>{t("appearance")}</h3>
+      {#if absent}<p class="soft">{t("appearanceGone", { plugin: absent })}</p>{/if}
+      {#if looks.length > 1}
+        <Looks {editor} item={first} offers={looks} disabled={frozen} />
+      {/if}
+    </section>
+  {/if}
 
   <section>
     <h3>{t("position")}</h3>

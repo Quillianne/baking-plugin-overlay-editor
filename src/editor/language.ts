@@ -80,6 +80,9 @@ const english = {
     "“{plugin}” is not installed or is turned off. The settings are kept and come back with it.",
   failed: "This element has a problem: {message}",
   loading: "Loading…",
+  appearance: "Appearance",
+  appearanceGone:
+    "The chosen appearance comes from “{plugin}”, which is not installed or is turned off. It comes back with it.",
   position: "Position",
   width: "Width",
   height: "Height",
@@ -219,6 +222,9 @@ const french: Record<Key, string> = {
     "« {plugin} » n’est pas installé ou est désactivé. Les réglages sont gardés et reviendront avec lui.",
   failed: "Cet élément a un problème : {message}",
   loading: "Chargement…",
+  appearance: "Apparence",
+  appearanceGone:
+    "L’apparence choisie vient de « {plugin} », qui n’est pas installé ou est désactivé. Elle reviendra avec lui.",
   position: "Position",
   width: "Largeur",
   height: "Hauteur",

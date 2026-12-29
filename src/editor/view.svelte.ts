@@ -1,7 +1,10 @@
 /** Which part of the scene is on screen, and how large. */
 
+import type { Baking } from "@bakingcore/sdk";
+import { PAGE } from "../shared/scene.ts";
 import { fit } from "../shared/fit.ts";
 import type { Point } from "./geometry.ts";
+import { language } from "./language.ts";
 
 const SMALLEST = 0.05;
 const LARGEST = 8;
@@ -48,4 +51,11 @@ export class View {
     this.y += y;
     this.fitted = false;
   }
+}
+
+/** The page that OBS opens, waiting for the editor to say what to show. */
+export async function previewAddress(baking: Baking, scene: string): Promise<string> {
+  const url = new URL(await baking.pages.address(PAGE, scene));
+  const query = new URLSearchParams({ language });
+  return `${url.pathname}?${query}${url.hash}&preview`;
 }

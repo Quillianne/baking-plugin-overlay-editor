@@ -11,6 +11,8 @@ overlays with the mouse, and show them in OBS or above the game.
   such as a score or the boost of players.
 - An element can be shown only at some moments: in play, during a goal replay, in
   the menus...
+- Elements can have several appearances, made by any plugin. Changing keeps the place
+  and the settings they share.
 - Layers hold several elements, to show, hide or lock them together, always or only
   at some moments.
 - Without the game, the editor shows an invented match.

@@ -4,7 +4,7 @@
    * the page that OBS opens, in a frame that never receives the mouse.
    */
   import type { FromFrame, ToFrame } from "../scene/preview.ts";
-  import { PAGE, pictureId, type Item } from "../shared/scene.ts";
+  import { pictureId, type Item } from "../shared/scene.ts";
   import type { Editor } from "./editor.svelte.ts";
   import {
     boundsOf,
@@ -24,9 +24,8 @@
     type Point,
   } from "./geometry.ts";
   import * as items from "./items.ts";
-  import { language } from "./language.ts";
   import { pictureUrl } from "./pictures.ts";
-  import type { View } from "./view.svelte.ts";
+  import { previewAddress, type View } from "./view.svelte.ts";
 
   interface Props {
     editor: Editor;
@@ -83,11 +82,7 @@
     if (ready) tell({ type: "source", source: editor.source });
   });
 
-  async function address(id: string, _renewed: number): Promise<string> {
-    const url = new URL(await editor.baking.pages.address(PAGE, id));
-    const query = new URLSearchParams({ language });
-    return `${url.pathname}?${query}${url.hash}&preview`;
-  }
+  const address = (id: string, _renewed: number) => previewAddress(editor.baking, id);
   // From `sceneId`, since `scene` changes at each move: asking again would load
   // the frame again.
   const source = $derived(sceneId === undefined ? undefined : address(sceneId, renewed));
