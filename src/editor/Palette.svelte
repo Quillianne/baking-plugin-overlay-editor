@@ -1,6 +1,7 @@
 <script lang="ts">
   /** The elements that can be added, by a click or by dragging them. */
   import type { Offer } from "../stage/stage.ts";
+  import { familyOf, offerKey } from "../shared/variants.ts";
   import type { Editor } from "./editor.svelte.ts";
   import type { Point } from "./geometry.ts";
   import { byPlugin } from "./groups.ts";
@@ -26,16 +27,18 @@
   /** Plugins whose elements the user does not want to see. */
   let closed = $state.raw<ReadonlySet<string>>(new Set());
 
-  const groups = $derived(
-    byPlugin(
-      editor.offers.filter(({ plugin, pluginName = "", entry }) =>
-        plain(
-          [inLanguage(entry.title), inLanguage(entry.description ?? ""), plugin, pluginName].join(" "),
-        ).includes(wanted),
-      ),
-      own,
+  const matches = ({ plugin, pluginName = "", entry }: Offer) =>
+    plain(
+      [inLanguage(entry.title), inLanguage(entry.description ?? ""), plugin, pluginName].join(" "),
+    ).includes(wanted);
+  /** Variants are chosen on their element, which a search for them must find. */
+  const found = $derived(
+    editor.offers.filter(
+      (offer) =>
+        !editor.variants.has(offer) && familyOf(offerKey(offer), editor.offers).some(matches),
     ),
   );
+  const groups = $derived(byPlugin(found, own));
 
   function toggle(plugin: string) {
     const next = new Set(closed);
