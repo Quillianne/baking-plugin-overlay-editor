@@ -164,8 +164,9 @@ losing the place, the size or the layer.
 
 ## With TypeScript
 
-The `contract` folder of this repository is the package `@bakingcore/overlay-elements`. It
-holds the types, and shorthands that give each setting its type:
+The `contract` folder of this repository is the package
+`@bakingcore/overlay-elements`. It holds the types, and shorthands that give each
+setting its type:
 
 ```ts
 import { choice, color, defineElement } from "@bakingcore/overlay-elements";

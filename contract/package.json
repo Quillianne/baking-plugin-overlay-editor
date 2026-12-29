@@ -1,9 +1,17 @@
 {
   "name": "@bakingcore/overlay-elements",
   "version": "1.1.0",
-  "description": "Write elements for BakingCore overlays",
+  "description": "Make elements for the overlay editor of BakingCore, for Rocket League",
   "license": "MIT",
   "author": "Quillianne",
+  "homepage": "https://github.com/Quillianne/baking-plugin-overlay-editor/blob/main/docs/elements.md",
+  "bugs": "https://github.com/Quillianne/baking-plugin-overlay-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Quillianne/baking-plugin-overlay-editor.git",
+    "directory": "contract"
+  },
+  "keywords": ["bakingcore", "rocket-league", "overlay", "obs"],
   "type": "module",
   "exports": {
     ".": {
@@ -15,5 +23,8 @@
   "sideEffects": false,
   "peerDependencies": {
     "@bakingcore/sdk": ">=0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
