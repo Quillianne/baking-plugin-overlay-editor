@@ -14,7 +14,10 @@ import { pictureId, type Item, type Moment, type Scene } from "../shared/scene.t
 import { complete, migrate } from "../shared/settings.ts";
 import { momentOf, rateOf, type Game } from "./game.ts";
 
-export type Offer = ExtensionEntry<ElementEntry>;
+export type Offer = ExtensionEntry<ElementEntry> & {
+  /** Older versions of BakingCore do not say it. */
+  pluginName?: string;
+};
 
 export interface StageOptions {
   root: HTMLElement;

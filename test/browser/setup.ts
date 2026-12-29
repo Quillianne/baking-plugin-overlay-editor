@@ -83,7 +83,7 @@ export class EditorPage {
   }
 
   add(title: string): Promise<void> {
-    return this.page.locator(".palette").getByRole("button", { name: title }).click();
+    return this.page.locator(".palette .cards").getByRole("button", { name: title }).click();
   }
 
   field(name: string): Locator {

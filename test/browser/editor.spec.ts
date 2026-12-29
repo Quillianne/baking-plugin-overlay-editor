@@ -5,7 +5,7 @@ test("adds elements by a click or by dragging them", async ({ editor, page }) =>
   expect(await editor.item()).toMatchObject({ x: 720, y: 480, width: 480, height: 120 });
   await expect(editor.items).toHaveCount(1);
 
-  const card = await page.locator(".palette").getByRole("button", { name: "Ball speed" }).boundingBox();
+  const card = await page.locator(".palette .cards").getByRole("button", { name: "Ball speed" }).boundingBox();
   const target = await editor.at(400, 200);
   await page.mouse.move((card?.x ?? 0) + 10, (card?.y ?? 0) + 10);
   await page.mouse.down();
@@ -231,4 +231,25 @@ test("asks what to keep when another window saved the scene", async ({ editor, p
   await editor.baking.call("baking.scenes@1/save", { scene: other });
   await page.getByRole("button", { name: "Take the other" }).click();
   expect((await editor.saved()).items).toHaveLength(0);
+});
+
+test("lists the elements by plugin", async ({ page, editor }) => {
+  const palette = page.locator(".palette");
+  const basics = palette.getByRole("region", { name: "Basics" });
+  await expect(basics.getByRole("button", { name: "Shape" })).toBeVisible();
+  await expect(basics.getByRole("button", { name: "Ball speed" })).toHaveCount(0);
+  // The name of the plugin, then its element.
+  const other = palette.getByRole("region", { name: "Ball speed" });
+  await expect(other.getByRole("button", { name: "Ball speed" })).toHaveCount(2);
+
+  const heading = basics.getByRole("button", { name: "Basics" });
+  await heading.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(basics.getByRole("button", { name: "Shape" })).toHaveCount(0);
+  // A search looks everywhere.
+  await palette.getByRole("searchbox").fill("shape");
+  await expect(basics.getByRole("button", { name: "Shape" })).toBeVisible();
+  await expect(palette.getByRole("region")).toHaveCount(1);
+  await editor.add("Shape");
+  await expect(editor.items).toHaveCount(1);
 });
