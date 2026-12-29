@@ -1,11 +1,12 @@
 /** The state of the editor, and everything the user can do to a scene. */
 
-import type { ElementEntry, Settings } from "@bakingcore/overlay-elements";
+import type { ElementEntry, Settings, TemplateEntry } from "@bakingcore/overlay-elements";
 import type { Baking } from "@bakingcore/sdk";
 import type { FromFrame, PreviewSource } from "../scene/preview.ts";
 import {
   ELEMENTS,
   SCENES,
+  TEMPLATES,
   elementKey,
   newId,
   shownItems,
@@ -35,6 +36,7 @@ import { History } from "./history.ts";
 import * as items from "./items.ts";
 import * as layers from "./layers.ts";
 import { inLanguage, t } from "./language.ts";
+import type { TemplateOffer } from "./templates.ts";
 
 const CLIPBOARD = "baking-overlay-items";
 
@@ -67,6 +69,7 @@ export class Editor {
   scene = $state.raw<Scene>();
   selection = $state.raw<ReadonlySet<string>>(new Set());
   offers = $state.raw<Offer[]>([]);
+  templates = $state.raw<TemplateOffer[]>([]);
   definitions = $state.raw<Record<string, Definition>>({});
   statuses = $state.raw<Record<string, Status>>({});
   source = $state<PreviewSource>("playing");
@@ -106,6 +109,7 @@ export class Editor {
     private readonly options: EditorOptions = {},
   ) {
     baking.extensions<ElementEntry>(ELEMENTS, (offers) => (this.offers = offers));
+    baking.extensions<TemplateEntry>(TEMPLATES, (offers) => (this.templates = offers));
     baking.watch<SceneSummary[]>(`${SCENES}/list`, (list) => void this.#listed(list));
   }
 
@@ -170,6 +174,14 @@ export class Editor {
     this.#opening = next.id;
     await this.baking.call(`${SCENES}/save`, { scene: next });
     await this.open(next.id);
+  }
+
+  /** So that a template used twice gives two scenes the user can tell apart. */
+  freeName(name: string): string {
+    const names = new Set(this.scenes.map((scene) => scene.name));
+    let free = name;
+    for (let n = 2; names.has(free); n++) free = `${name} ${n}`;
+    return free;
   }
 
   async duplicateScene(): Promise<void> {

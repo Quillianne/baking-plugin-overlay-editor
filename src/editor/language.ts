@@ -10,6 +10,10 @@ export const inLanguage = (text: Text): string => translate(text, language);
 const english = {
   scenes: "Scenes",
   newScene: "New scene",
+  templatesHelp: "Everything in a ready-made overlay can be changed afterwards.",
+  emptyScene: "Empty scene",
+  emptySceneHelp: "Place the elements yourself.",
+  templateFailed: "“{name}” could not be opened.",
   sceneName: "Scene {n}",
   noScene: "No scene yet",
   noSceneHelp:
@@ -152,6 +156,10 @@ type Key = keyof typeof english;
 const french: Record<Key, string> = {
   scenes: "Scènes",
   newScene: "Nouvelle scène",
+  templatesHelp: "Tout se modifie ensuite dans un overlay tout fait.",
+  emptyScene: "Scène vide",
+  emptySceneHelp: "Place les éléments toi-même.",
+  templateFailed: "« {name} » n’a pas pu s’ouvrir.",
   sceneName: "Scène {n}",
   noScene: "Aucune scène pour l’instant",
   noSceneHelp:

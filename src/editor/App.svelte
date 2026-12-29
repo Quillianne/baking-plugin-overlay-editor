@@ -9,10 +9,12 @@
   import Icon from "./Icon.svelte";
   import Inspector from "./Inspector.svelte";
   import { shortcut } from "./keys.ts";
-  import { t } from "./language.ts";
+  import { inLanguage, t } from "./language.ts";
   import Layers from "./Layers.svelte";
+  import NewScene from "./NewScene.svelte";
   import Obs from "./Obs.svelte";
   import Palette from "./Palette.svelte";
+  import { readTemplate, type TemplateOffer } from "./templates.ts";
   import { View } from "./view.svelte.ts";
 
   const { baking, scene: first }: { baking: Baking; scene?: string | undefined } = $props();
@@ -22,7 +24,7 @@
   const view = new View();
 
   let canvas = $state<Canvas>();
-  let dialog = $state<"obs" | "delete" | "shortcuts">();
+  let dialog = $state<"new" | "obs" | "delete" | "shortcuts">();
   let menu = $state(false);
   let renewed = $state(0);
   let problem = $state("");
@@ -56,6 +58,24 @@
     await attempt(
       async () => editor.create(await readScene(baking, await file.text())),
       t("importFailed"),
+    );
+  }
+
+  /** Asks what to start from, unless there is nothing to choose. */
+  function newScene() {
+    if (editor.templates.length > 0) dialog = "new";
+    else void attempt(() => editor.create());
+  }
+
+  async function start(template?: TemplateOffer) {
+    dialog = undefined;
+    if (!template) return attempt(() => editor.create());
+    await attempt(
+      async () => {
+        const scene = await readTemplate(baking, template);
+        await editor.create({ ...scene, name: editor.freeName(scene.name) });
+      },
+      t("templateFailed", { name: inLanguage(template.entry.title) }),
     );
   }
 
@@ -123,7 +143,7 @@
     <h2>{t("noScene")}</h2>
     <p class="soft">{t("noSceneHelp")}</p>
     <div class="row">
-      <button class="main" onclick={() => attempt(() => editor.create())}>{t("newScene")}</button>
+      <button class="main" onclick={newScene}>{t("newScene")}</button>
       <button onclick={() => picker.click()}>{t("import")}</button>
     </div>
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
@@ -142,7 +162,7 @@
           <option value={id}>{id === scene.id ? scene.name : name}</option>
         {/each}
       </select>
-      {@render button("plus", t("newScene"), () => attempt(() => editor.create()))}
+      {@render button("plus", t("newScene"), newScene)}
       <div class="menu">
         <button class="quiet" title={t("scene")} aria-label={t("scene")} aria-expanded={menu} onclick={() => (menu = !menu)}>
           <Icon name="more" />
@@ -271,6 +291,10 @@
       </dl>
     </Dialog>
   {/if}
+{/if}
+
+{#if dialog === "new"}
+  <NewScene {editor} onclose={() => (dialog = undefined)} onchoose={start} />
 {/if}
 
 <style>

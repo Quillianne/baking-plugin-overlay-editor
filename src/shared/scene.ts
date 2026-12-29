@@ -1,6 +1,7 @@
 /** What a scene is, as saved and as exchanged between the parts of the plugin. */
 
 export const ELEMENTS = "baking.overlay-editor@1/elements";
+export const TEMPLATES = "baking.overlay-editor@1/templates";
 export const SCENES = "baking.scenes@1";
 /** The page of `baking.json` that shows scenes. Each scene has its own address. */
 export const PAGE = "scene";
