@@ -1,0 +1,19 @@
+{
+  "id": "test.templates",
+  "name": "Ready",
+  "version": "1.0.0",
+  "api": 1,
+  "author": "Quillianne",
+  "license": "MIT",
+  "uses": { "baking.overlay-editor": "1.2" },
+  "extends": [
+    {
+      "point": "baking.overlay-editor@1/templates",
+      "entry": { "id": "title", "title": { "en": "Big title", "fr": "Grand titre" }, "description": "One text", "scene": "title.json", "picture": "title.svg" }
+    },
+    {
+      "point": "baking.overlay-editor@1/templates",
+      "entry": { "id": "broken", "title": "Broken", "scene": "not-there.json" }
+    }
+  ]
+}

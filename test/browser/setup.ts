@@ -64,6 +64,10 @@ export const test = base.extend<{ plugins: string[]; app: App; editor: EditorPag
     page.on("pageerror", (error) => errors.push(error));
     await page.goto(app.editor);
     await page.getByRole("button", { name: "New scene" }).click();
+    // Only asked when a plugin offers ready-made overlays.
+    const empty = page.getByRole("button", { name: "Empty scene" });
+    await empty.or(page.locator(".scene")).first().waitFor();
+    if (await empty.isVisible()) await empty.click();
     const editor = new EditorPage(page, app.baking);
     await expect(editor.frame.locator("#stage")).toBeAttached();
     await use(editor);
