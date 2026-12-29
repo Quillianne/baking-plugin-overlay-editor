@@ -11,6 +11,9 @@ overlays with the mouse, and show them in OBS or above the game.
   such as a score or the boost of players.
 - An element can be shown only at some moments: in play, during a goal replay, in
   the menus...
+- A new scene can start from a ready-made overlay. Any plugin can offer some, and
+  everything in them can be changed.
+- Several elements can be selected to change at once the settings they share.
 - Elements can have several appearances, made by any plugin. Changing keeps the place
   and the settings they share.
 - Layers hold several elements, to show, hide or lock them together, always or only

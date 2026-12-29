@@ -162,6 +162,34 @@ losing the place, the size or the layer.
 - When the plugin of the variant is absent, scenes show the original.
 - `variantOf` names an original, not another variant.
 
+## Offer a complete overlay
+
+A plugin can also offer whole scenes. Users find them under **New scene**, and get a
+copy that they change like any other. Build the scene in the editor, use **Export**,
+then put the file in the `web` folder:
+
+```json
+{
+  "point": "baking.overlay-editor@1/templates",
+  "entry": {
+    "id": "caster",
+    "title": { "en": "Caster", "fr": "Commentateur" },
+    "description": "Everything for a tournament.",
+    "scene": "templates/caster.json",
+    "picture": "templates/caster.webp"
+  }
+}
+```
+
+- `uses` must ask for version `1.2` of `baking.overlay-editor`.
+- `picture` shows what it looks like, best at 16:9.
+- The scene takes the name of the template. In the file, the names of layers and
+  elements, and the texts in `props`, can be given per language:
+  `{ "en": "Victory", "fr": "Victoire" }`.
+- A scene can hold elements of other plugins. Without them, the editor says which
+  plugin is missing.
+- Changing a template later does not change the scenes made from it.
+
 ## With TypeScript
 
 The `contract` folder of this repository is the package
