@@ -13,6 +13,7 @@
   import NewScene from "./NewScene.svelte";
   import Obs from "./Obs.svelte";
   import Palette from "./Palette.svelte";
+  import PanelEdge from "./PanelEdge.svelte";
   import { readTemplate, type TemplateOffer } from "./templates.ts";
   import PreviewBar from "./PreviewBar.svelte";
   import ScreenMenu from "./ScreenMenu.svelte";
@@ -33,6 +34,14 @@
   /** On a narrow page, one column holds everything that is around the scene. */
   let width = $state(window.innerWidth);
   const narrow = $derived(width < 900);
+  const PANEL = { min: 200, usual: 240, max: 520 };
+  let panel = $state(PANEL.usual);
+  void editor.baking.storage.get<number>("editor/panel").then((saved) => {
+    if (typeof saved === "number") panel = saved;
+  });
+  /** The scene keeps at least half of the page. */
+  const panelMax = $derived(Math.max(PANEL.min, Math.min(PANEL.max, width / 2 - (narrow ? 0 : 136))));
+  const panelWidth = $derived(Math.min(panel, panelMax));
   type Tab = "add" | "layers" | "settings";
   let tab = $state<Tab>("add");
   const tabs = $derived<Tab[]>(narrow ? ["add", "layers", "settings"] : ["add", "layers"]);
@@ -151,7 +160,7 @@
   </div>
 {:else if editor.scene}
   {const scene = $derived(editor.scene)}
-  <div class={["layout", narrow && "narrow"]}>
+  <div class={["layout", narrow && "narrow"]} style:--panel="{panelWidth}px">
     <header>
       <select
         class="scenes"
@@ -184,7 +193,7 @@
       <span class="state soft" role="status">
         {saving.is === "saving" ? t("saving") : saving.is === "saved" ? t("saved") : ""}
       </span>
-      <ScreenMenu {editor} {attempt} />
+      <ScreenMenu {editor} {attempt} onadd={() => (tab = "add")} />
       <button class="main" onclick={() => (dialog = "obs")}>{t("addToObs")}</button>
     </header>
 
@@ -205,6 +214,13 @@
           {/if}
         </div>
       {/if}
+      <PanelEdge
+        width={panelWidth}
+        min={PANEL.min}
+        max={panelMax}
+        onresize={(to) => (panel = to ?? PANEL.usual)}
+        onend={() => void baking.storage.set("editor/panel", panel)}
+      />
     </aside>
 
     <main>
@@ -228,12 +244,13 @@
       <Canvas bind:this={canvas} {editor} {view} {renewed} />
       <footer>
         <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
-        <span class="space"></span>
-        {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
-        {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
-        <span class="zoom">{Math.round(view.zoom * 100)} %</span>
-        {@render button("plus", t("zoomIn"), () => view.zoomBy(1.25))}
-        {@render button("fit", `${t("fit")} (${ctrl}+0)`, () => view.fit(scene))}
+        <div class="zooms">
+          {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
+          {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
+          <span class="zoom">{Math.round(view.zoom * 100)} %</span>
+          {@render button("plus", t("zoomIn"), () => view.zoomBy(1.25))}
+          {@render button("fit", `${t("fit")} (${ctrl}+0)`, () => view.fit(scene))}
+        </div>
       </footer>
     </main>
 
@@ -306,11 +323,11 @@
   }
   .layout {
     display: grid;
-    grid: "header header header" 48px "left main right" minmax(0, 1fr) / 224px minmax(0, 1fr) 272px;
+    grid: "header header header" 48px "left main right" minmax(0, 1fr) / var(--panel) minmax(0, 1fr) 272px;
     height: 100%;
   }
   .narrow {
-    grid: "header header" 48px "left main" minmax(0, 1fr) / 224px minmax(0, 1fr);
+    grid: "header header" 48px "left main" minmax(0, 1fr) / var(--panel) minmax(0, 1fr);
   }
   header {
     grid-area: header;
@@ -370,6 +387,7 @@
   }
   .left {
     grid-area: left;
+    position: relative;
     border-right: 1px solid var(--line);
   }
   .right {
@@ -432,8 +450,10 @@
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
-  .space {
-    flex: 1;
+  .zooms {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
   }
   .zoom {
     min-width: 48px;

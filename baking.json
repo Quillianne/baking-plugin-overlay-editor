@@ -1,7 +1,7 @@
 {
   "id": "baking.overlay-editor",
   "name": "Overlay Editor",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": 2,
   "description": "Build overlays with the mouse and show them in OBS or above the game.",
   "author": "Quillianne",

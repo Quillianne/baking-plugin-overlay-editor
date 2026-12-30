@@ -150,10 +150,12 @@ test("orders, hides, locks and renames in the layers", async ({ editor, page }) 
   await page.keyboard.type("Background");
   await page.keyboard.press("Enter");
   await expect(rows.nth(0)).toHaveText("Background");
+  await rows.nth(0).hover();
   await page.getByRole("button", { name: "Hide: Background" }).click();
   // It fades away.
   await expect(editor.items.filter({ visible: true })).toHaveCount(1);
   await expect(editor.items.filter({ visible: true })).toHaveText(/Text/);
+  await rows.nth(1).hover();
   await page.getByRole("button", { name: "Lock: Text" }).click();
   const at = await editor.at(960, 540);
   await page.mouse.click(at.x, at.y);
@@ -303,6 +305,17 @@ test("layers hold elements and decide when they are shown", async ({ page, edito
     await page.mouse.move(to.x, to.y, { steps: 5 });
     await page.mouse.up();
   };
+  // While it moves, the page says where it would go. Escape gives up.
+  const [from, into] = [await middle(2), await middle(0, 0.7)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(into.x, into.y, { steps: 5 });
+  await expect(page.locator(".ghost")).toHaveText(/Shape\s*In “Goals”/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".ghost")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(rows).toHaveText(["Goals", "Text", "Shape"]);
+
   await drag(2, await middle(0, 0.7));
   await expect(rows).toHaveText(["Goals", "Shape", "Text"]);
   let scene = await editor.saved();
@@ -329,6 +342,7 @@ test("layers hold elements and decide when they are shown", async ({ page, edito
   await expect(obs.locator(".item").nth(1)).toBeHidden();
   await obs.close();
 
+  await rows.nth(0).hover();
   await page.getByRole("button", { name: "Hide: Goals" }).click();
   await expect(editor.items.filter({ visible: true })).toHaveCount(1);
   await page.keyboard.press("Control+z");
@@ -350,4 +364,26 @@ test("layers hold elements and decide when they are shown", async ({ page, edito
   await page.keyboard.press("Delete");
   await expect(rows).toHaveText(["Picture", "Text"]);
   expect((await editor.saved()).layers).toEqual([]);
+});
+
+test("the panel can be made wider, and stays so", async ({ page, editor }) => {
+  await editor.add("Shape");
+  const edge = page.getByRole("separator", { name: "Width of the panel" });
+  const panel = page.locator("aside.left");
+  const width = async () => (await panel.boundingBox())?.width ?? 0;
+  const usual = await width();
+  const box = await edge.boundingBox();
+  if (!box) throw new Error("the edge is not shown");
+  await page.mouse.move(box.x + 4, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 104, box.y + 100, { steps: 4 });
+  await page.mouse.up();
+  expect(await width()).toBe(usual + 100);
+  await page.reload();
+  await expect.poll(width).toBe(usual + 100);
+  await edge.focus();
+  await page.keyboard.press("ArrowLeft");
+  expect(await width()).toBe(usual + 84);
+  await edge.dblclick();
+  expect(await width()).toBe(usual);
 });

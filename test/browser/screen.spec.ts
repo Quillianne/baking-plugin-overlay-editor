@@ -22,8 +22,8 @@ test("the screen chosen by hand wins until automatic", async ({ editor, page, co
   await expect(item).toHaveCount(1);
   await expect(item).toBeHidden();
 
-  await page.getByRole("button", { name: /^On screen/ }).click();
-  const menu = page.getByRole("group", { name: "On screen" });
+  await page.getByRole("button", { name: /^On stream/ }).click();
+  const menu = page.getByRole("group", { name: "On stream" });
   await menu.getByRole("button", { name: "Waiting" }).click();
   await expect(item).toBeVisible();
   // Another plugin has no say.
@@ -33,12 +33,12 @@ test("the screen chosen by hand wins until automatic", async ({ editor, page, co
   await menu.getByRole("button", { name: "Match" }).click();
   await expect(item).toBeHidden();
   await menu.getByRole("button", { name: "Automatic" }).click();
-  await expect(page.getByRole("button", { name: /^On screen Automatic/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^On stream Automatic/ })).toBeVisible();
 });
 
 test("starts and stops the countdown", async ({ editor, page }) => {
-  await page.getByRole("button", { name: /^On screen/ }).click();
-  const menu = page.getByRole("group", { name: "On screen" });
+  await page.getByRole("button", { name: /^On stream/ }).click();
+  const menu = page.getByRole("group", { name: "On stream" });
   await menu.getByLabel("Countdown").fill("10");
   await menu.getByRole("button", { name: "Start" }).click();
   await expect(menu).toContainText("Countdown until");
@@ -51,4 +51,25 @@ test("starts and stops the countdown", async ({ editor, page }) => {
   expect(Math.abs(until - Date.now() - 600_000)).toBeLessThan(20_000);
   await menu.getByRole("button", { name: "Stop" }).click();
   await expect(menu.getByRole("button", { name: "Start" })).toBeVisible();
+});
+
+test("choosing a screen shows it in the preview, or helps to make it", async ({ editor, page }) => {
+  await page.getByRole("button", { name: /^On stream/ }).click();
+  const menu = page.getByRole("group", { name: "On stream" });
+  const moment = (name: string) =>
+    page.getByRole("group", { name: "Preview" }).getByRole("button", { name, exact: true });
+  await menu.getByRole("button", { name: "Break" }).click();
+  await expect(moment("Break")).toHaveAttribute("aria-pressed", "true");
+  await expect(menu).toContainText("nothing made for “Break”");
+
+  await menu.getByRole("button", { name: "Create it" }).click();
+  await expect(menu).toHaveCount(0);
+  await editor.add("Text");
+  const { layers, items } = await editor.saved();
+  expect(layers).toEqual([{ id: items[0]?.layer, name: "Break", during: ["paused"] }]);
+
+  await page.getByRole("button", { name: /^On stream/ }).click();
+  await expect(menu).not.toContainText("nothing made");
+  await menu.getByRole("button", { name: "Automatic" }).click();
+  await expect(moment("In play")).toHaveAttribute("aria-pressed", "true");
 });

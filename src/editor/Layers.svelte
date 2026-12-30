@@ -12,6 +12,8 @@
   let renaming = $state<string>();
   /** Where what is being dragged would go. */
   let target = $state.raw<Target>();
+  /** What is being dragged, and where the pointer is. */
+  let dragged = $state.raw<{ line: Line; x: number; y: number }>();
   let folded = $state.raw<ReadonlySet<string>>(new Set());
   let list: HTMLElement;
 
@@ -110,36 +112,82 @@
     const row = start.currentTarget as HTMLElement;
     const controller = new AbortController();
     const { signal } = controller;
+    let scrolling: ReturnType<typeof setInterval> | undefined;
     const move = (event: PointerEvent) => {
-      if (Math.abs(event.clientY - start.clientY) < 5 && target === undefined) return;
-      row.setPointerCapture(event.pointerId);
+      if (!dragged && Math.abs(event.clientY - start.clientY) < 5) return;
+      if (!dragged) {
+        row.setPointerCapture(event.pointerId);
+        scrolling = setInterval(scroll, 16);
+      }
+      dragged = { line, x: event.clientX, y: event.clientY };
       target = targetAt(event.clientY, line);
     };
-    const end = () => {
+    /** Near the top or the bottom, the rest of the list comes. */
+    const scroll = () => {
+      const area = list.closest(".scroll");
+      if (!area || !dragged) return;
+      const { top, bottom } = area.getBoundingClientRect();
+      const { y } = dragged;
+      const step = y < top + 28 ? -8 : y > bottom - 28 ? 8 : 0;
+      if (step === 0) return;
+      area.scrollTop += step;
+      target = targetAt(y, line);
+    };
+    const end = (dropped: boolean) => {
       controller.abort();
-      const to = target;
+      clearInterval(scrolling);
+      const to = dropped ? target : undefined;
+      const moved = dragged !== undefined;
       target = undefined;
+      dragged = undefined;
+      // The click that follows would select something else.
+      if (moved) row.addEventListener("click", (event) => event.stopImmediatePropagation(), { capture: true, once: true });
       if (!to) return;
       if (line.layer) {
         editor.dropLayer(line.id, to);
         setTimeout(() => editor.selectLayer(line.id));
       } else {
-        const moved = editor.selection.has(line.id) ? editor.selection : only(line.id);
-        editor.dropItems(moved, to);
+        const ids = held(line);
+        editor.dropItems(ids, to);
         if (to.where === "into") fold(to.id, false);
-        setTimeout(() => editor.select(moved));
+        setTimeout(() => editor.select(ids));
       }
-      row.addEventListener("click", (event) => event.stopImmediatePropagation(), { capture: true, once: true });
     };
     window.addEventListener("pointermove", move, { signal });
-    window.addEventListener("pointerup", end, { signal });
-    window.addEventListener("pointercancel", () => ((target = undefined), end()), { signal });
+    window.addEventListener("pointerup", () => end(true), { signal });
+    window.addEventListener("pointercancel", () => end(false), { signal });
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape" || !dragged) return;
+        event.preventDefault();
+        event.stopPropagation();
+        end(false);
+      },
+      { signal, capture: true },
+    );
   }
+
+  /** What moves with this item: the others that are selected too. */
+  const held = ({ id }: Line) => (editor.selection.has(id) ? editor.selection : only(id));
+
+  /** Says in words where it would go, for items: layers are never inside another. */
+  const destination = $derived.by(() => {
+    if (!dragged || dragged.line.layer || !target) return "";
+    const over = lines.find(({ id }) => id === target?.id);
+    const layer = target.where === "into" ? over?.layer : over?.holder;
+    if (layer) return t("insideOf", { name: layer.name });
+    return dragged.line.holder ? t("outside") : "";
+  });
+  const moving = (line: Line) =>
+    dragged !== undefined &&
+    (dragged.line.layer ? [line.id, line.holder?.id].includes(dragged.line.id) : !line.layer && held(dragged.line).has(line.id));
 </script>
 
 <button class="new quiet" onclick={() => editor.addLayer()}><Icon name="plus" /> {t("newLayer")}</button>
+{#if lines.length > 1}<p class="soft help">{t("layersHelp")}</p>{/if}
 
-<ul bind:this={list} aria-label={t("layers")}>
+<ul bind:this={list} class={{ dragging: dragged }} aria-label={t("layers")}>
   {#each lines as line (line.id)}
     {const { id, name, layer, item, holder } = $derived(line)}
     {const own = $derived(layer ?? item)}
@@ -153,7 +201,8 @@
         (own?.hidden || holder?.hidden) && "hidden",
         item?.group && "grouped",
         target?.id === id && target.where,
-        last === id && "behind",
+        last === id && ["behind", !layer && target?.id !== id && "outside"],
+        moving(line) && "moving",
       ]}
     >
       {#if layer}
@@ -185,23 +234,25 @@
       {:else}
         <button
           class="name quiet"
+          title={name}
           aria-pressed={layer ? editor.layer?.id === id : editor.selection.has(id)}
           onpointerdown={(event) => press(event, line)}
           onclick={(event) => click(event, line)}
           ondblclick={() => (renaming = id)}
         >
-          <span>{name}</span>
+          <span class="grip" aria-hidden="true" title={t("dragToMove")}><Icon name="grip" /></span>
+          <span class="text">{name}</span>
           {#if status?.is === "missing" || status?.is === "failed"}
             <span class="problem" title={status.is === "missing" ? t("missing") : status.message}>
               <Icon name="warning" />
             </span>
           {/if}
           {#if own?.during}
-            <span class="soft moments" title="{t('visible')}: {own.during.map((one) => t(one)).join(', ')}">
+            <span class="soft moments" title="{t('visible')}: {own.during.map((one) => t(one)).join(', ')}{own.viewer ? ` (${t(own.viewer)})` : ''}">
               <Icon name="clock" />
             </span>
           {/if}
-          {#if own?.viewer}<span class="soft viewer">{t(own.viewer)}</span>{/if}
+          {#if own?.viewer}<span class={["soft viewer", own.during && "spare"]} title="{t('seenAs')}: {t(own.viewer)}">{t(own.viewer)}</span>{/if}
         </button>
       {/if}
       <button
@@ -229,18 +280,27 @@
   {/each}
 </ul>
 
+{#if dragged}
+  {const { line, x, y } = $derived(dragged)}
+  {const others = $derived(line.layer ? 0 : held(line).size - 1)}
+  <div class="ghost" style:left="{x + 12}px" style:top="{y + 8}px">
+    <strong>{line.name}{others > 0 ? ` + ${others}` : ""}</strong>
+    {#if destination}<span>{destination}</span>{/if}
+  </div>
+{/if}
+
 <style>
   ul {
+    container-type: inline-size;
     margin: 0 -8px;
     padding: 0;
     list-style: none;
   }
   li {
+    position: relative;
     display: flex;
     align-items: center;
-    padding-left: 8px;
     border-radius: 8px;
-    box-shadow: 0 0 0 0 transparent;
   }
   li:not(.empty):hover {
     background: var(--raised);
@@ -251,7 +311,7 @@
   }
   .grouped {
     border-left: 3px solid var(--line);
-    padding-left: 13px;
+    padding-left: 5px;
   }
   .held {
     margin-left: 22px;
@@ -259,14 +319,70 @@
   .layer .name {
     font-weight: 600;
   }
-  .front {
-    box-shadow: 0 -2px 0 var(--accent);
+  /* Where it would go: a line between two others, or a frame around a layer. */
+  .front::before,
+  .behind::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+    pointer-events: none;
   }
-  .behind {
-    box-shadow: 0 2px 0 var(--accent);
+  .front::before {
+    top: -2px;
+  }
+  .behind::before {
+    bottom: -2px;
+  }
+  /* Under a whole layer, and not in it. */
+  .outside::before {
+    left: -22px;
   }
   .into {
     box-shadow: inset 0 0 0 2px var(--accent);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .moving {
+    opacity: 0.4;
+  }
+  .dragging,
+  .dragging .name {
+    cursor: grabbing;
+  }
+  .ghost {
+    position: fixed;
+    z-index: 10;
+    display: grid;
+    max-width: 260px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--text);
+    color: var(--ground);
+    box-shadow: 0 6px 16px #0005;
+    pointer-events: none;
+  }
+  .ghost strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .help {
+    margin: 0 0 8px;
+    font-size: 13px;
+  }
+  .grip {
+    flex: none;
+    display: flex;
+    color: var(--soft);
+    cursor: grab;
+  }
+  .dragging .grip {
+    cursor: grabbing;
   }
   .new {
     margin: 0 -8px 8px;
@@ -286,6 +402,12 @@
     flex: none;
     font-size: 12px;
   }
+  /* The clock says it too: names come first. */
+  @container (max-width: 300px) {
+    .spare {
+      display: none;
+    }
+  }
   .moments {
     display: flex;
     flex: none;
@@ -300,7 +422,7 @@
   li button.quiet:hover:not(:disabled) {
     background: none;
   }
-  .name span:first-child {
+  .text {
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -311,11 +433,16 @@
     display: flex;
     color: var(--danger);
   }
-  .faint {
-    opacity: 0;
+  /* They leave their place to the name until the line is pointed at. */
+  @media (hover: hover) {
+    li:not(:hover, :has(:focus-visible)) .faint {
+      width: 0;
+      min-width: 0;
+      border: 0;
+      overflow: hidden;
+    }
   }
-  li:hover .faint,
-  .faint:focus-visible {
+  .faint {
     opacity: 0.6;
   }
   .empty {

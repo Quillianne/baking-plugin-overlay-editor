@@ -9,7 +9,13 @@
   const {
     editor,
     attempt,
-  }: { editor: Editor; attempt: (action: () => Promise<unknown>) => Promise<void> } = $props();
+    onadd,
+  }: {
+    editor: Editor;
+    attempt: (action: () => Promise<unknown>) => Promise<void>;
+    /** The user is about to choose an element. */
+    onadd: () => void;
+  } = $props();
 
   let open = $state(false);
   let minutes = $state(5);
@@ -21,8 +27,11 @@
     until !== null && new Date(until).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }),
   );
 
-  const choose = (screen: Mode) =>
-    attempt(() => editor.baking.call(`${SCENES}/chooseScreen`, { screen }));
+  const help = { auto: "autoHelp", waiting: "waitingHelp", paused: "pausedHelp", match: "matchHelp" } as const;
+  /** Chosen, but this scene would not show it. */
+  const lacking = $derived((mode === "waiting" || mode === "paused") && !editor.covers(mode) ? mode : undefined);
+
+  const choose = (screen: Mode) => attempt(() => editor.show(screen));
   const count = (to: number | null) =>
     attempt(() => editor.baking.call(`${SCENES}/setCountdown`, { until: to }));
 </script>
@@ -37,19 +46,32 @@
 />
 
 <div class="screen" bind:this={root}>
-  <button title={t("onAirHelp")} aria-expanded={open} onclick={() => (open = !open)}>
+  <button class={[mode !== "auto" && "held"]} title={t("onAirHelp")} aria-expanded={open} onclick={() => (open = !open)}>
     <span class="soft">{t("onAir")}</span>
     {name(mode)}
     <Icon name="chevron" />
   </button>
   {#if open}
     <div class="panel" role="group" aria-label={t("onAir")}>
+      <p>{t("onAirHelp")}</p>
       <div class="modes">
         {#each modes as one (one)}
           <button aria-pressed={mode === one} onclick={() => choose(one)}>{name(one)}</button>
         {/each}
       </div>
-      <p class="soft">{mode === "auto" ? t("autoHelp") : t("onAirHelp")}</p>
+      <p class="soft">{t(help[mode])}</p>
+      {#if lacking}
+        <div class="lacking">
+          <p>{t("nothingFor", { name: t(lacking) })}</p>
+          <button
+            onclick={() => {
+              editor.addCover(lacking);
+              open = false;
+              onadd();
+            }}>{t("makeOne")}</button
+          >
+        </div>
+      {/if}
       {#if time}
         <div class="row">
           <span>{t("countdownUntil", { time })}</span>
@@ -81,6 +103,23 @@
   }
   .screen > button :global(svg) {
     transform: rotate(90deg);
+  }
+  /* A choice by hand stays: it must not be forgotten. */
+  .held {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .lacking {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--raised);
+  }
+  .lacking button {
+    flex: none;
+    background: var(--surface);
   }
   .panel {
     position: absolute;
