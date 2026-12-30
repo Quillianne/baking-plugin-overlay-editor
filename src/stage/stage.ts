@@ -16,11 +16,14 @@ import {
   pictureId,
   shownItems,
   type Item,
+  type Moment,
   type Motion,
   type Move,
   type Now,
   type Scene,
+  type Viewer,
 } from "../shared/scene.ts";
+import { momentWith, NO_SCREEN, type Screen } from "../shared/screen.ts";
 import { complete, migrate } from "../shared/settings.ts";
 import { savedBy, shownBy } from "../shared/variants.ts";
 import { momentOf, rateOf, viewerOf, type Game } from "./game.ts";
@@ -66,6 +69,9 @@ export class Stage {
   #scene: Scene | undefined;
   /** In the menus, nothing tells who is there: the last one, or a player. */
   #now: Now = { moment: "menu", viewer: "player" };
+  /** The moment of the match, which a screen may replace. */
+  #match: Moment | undefined;
+  #screen = NO_SCREEN;
   #told: Now | undefined;
   #selected: ReadonlySet<string> = new Set();
   #mode: Mode = "real";
@@ -75,17 +81,26 @@ export class Stage {
 
   constructor(private readonly options: StageOptions) {
     this.#stop = options.game.onState((state) => {
-      const now = { moment: momentOf(state), viewer: viewerOf(state) ?? this.#now.viewer };
-      const { moment, viewer } = this.#now;
-      if (now.moment !== moment || now.viewer !== viewer) {
-        this.#now = now;
-        for (const view of this.#views.values()) view.place(now);
-      }
-      if (this.#told !== this.#now) {
-        this.#told = this.#now;
-        options.onNow?.(this.#now);
-      }
+      this.#match = momentOf(state);
+      this.#goTo(viewerOf(state) ?? this.#now.viewer);
     }, 10);
+  }
+
+  /** What is shown around the matches. */
+  set screen(screen: Screen) {
+    this.#screen = screen;
+    if (this.#match) this.#goTo(this.#now.viewer);
+  }
+
+  #goTo(viewer: Viewer): void {
+    const moment = momentWith(this.#screen, this.#match ?? "menu");
+    if (moment !== this.#now.moment || viewer !== this.#now.viewer) {
+      this.#now = { moment, viewer };
+      for (const view of this.#views.values()) view.place(this.#now);
+    }
+    if (this.#told === this.#now) return;
+    this.#told = this.#now;
+    this.options.onNow?.(this.#now);
   }
 
   set mode(mode: Mode) {

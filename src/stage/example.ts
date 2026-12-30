@@ -2,9 +2,10 @@
 
 import type { EventKind, GameEvent, GameState, Match, Player, PlayerRef, Stop } from "@bakingcore/sdk";
 import type { Moment, Viewer } from "../shared/scene.ts";
+import type { Cover } from "../shared/screen.ts";
 import type { Game } from "./game.ts";
 
-const PHASES: Record<Exclude<Moment, "menu">, Match["phase"]> = {
+const PHASES: Record<Exclude<Moment, "menu" | Cover>, Match["phase"]> = {
   countdown: "countdown",
   playing: "playing",
   goal: "goal",
@@ -61,7 +62,8 @@ export function exampleState(
   [blue, orange]: readonly [number, number] = GOALS,
   viewer: Viewer = "spectator",
 ): GameState {
-  if (moment === "menu") return { connection: "connected", match: null };
+  if (moment === "menu" || moment === "waiting" || moment === "paused")
+    return { connection: "connected", match: null };
   const all = NAMES.map((_, index) => player(index, seconds));
   const first = all[0] as Player;
   // While someone plays, the game may hide the cars of all the others.

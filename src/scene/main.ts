@@ -6,6 +6,7 @@
 import { connect, type Baking } from "@bakingcore/sdk";
 import type { ElementEntry } from "@bakingcore/overlay-elements";
 import { ELEMENTS, SCENES, type Picture, type Scene, type SceneSummary } from "../shared/scene.ts";
+import { covers, NO_SCREEN, type Screen } from "../shared/screen.ts";
 import { fit } from "../shared/fit.ts";
 import { ExampleGame } from "../stage/example.ts";
 import { RealGame, SwitchableGame } from "../stage/game.ts";
@@ -61,6 +62,18 @@ const stage = new Stage({
 });
 baking.extensions<ElementEntry>(ELEMENTS, (entries) => stage.offer(entries));
 
+let screen = NO_SCREEN;
+/** What replaces the match in the example, or `undefined` with the real game. */
+let held: Screen | undefined;
+baking.watch<Screen>(`${SCENES}/screen`, (now) => {
+  screen = now;
+  if (!held) stage.screen = screen;
+});
+const hold = (next: Screen | undefined) => {
+  held = next;
+  stage.screen = next ?? screen;
+};
+
 if (preview) followEditor();
 else followSaved();
 
@@ -77,15 +90,19 @@ function followEditor(): void {
         break;
       case "source":
         if (data.source === "game") {
+          hold(undefined);
           game.use(real);
           stage.mode = "real";
         } else {
+          const cover = covers.find((one) => one === data.source);
+          hold({ ...NO_SCREEN, ...(cover && { mode: cover }) });
           example.hold(data.source, data.viewer);
           game.use(example);
           stage.mode = "held";
         }
         break;
       case "goal":
+        hold(NO_SCREEN);
         example.playGoal(data.viewer, () => {
           stage.mode = "held";
           tell({ type: "played" });
