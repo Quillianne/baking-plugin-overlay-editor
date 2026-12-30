@@ -1,7 +1,7 @@
 /** Where elements get the state of the game: the real one, or an example. */
 
 import type { Baking, GameEvent, GameState, Stop } from "@bakingcore/sdk";
-import type { Moment } from "../shared/scene.ts";
+import type { Moment, Viewer } from "../shared/scene.ts";
 
 export interface Game {
   onState(listener: (state: GameState) => void, maxRate: number): Stop;
@@ -100,6 +100,11 @@ export class SwitchableGame implements Game {
 export function rateOf(options: { maxRate?: number } | undefined): number {
   const rate = options?.maxRate ?? DEFAULT_RATE;
   return Number.isFinite(rate) && rate > 0 ? Math.min(rate, 120) : DEFAULT_RATE;
+}
+
+/** Who sees the match, or `undefined` as long as nothing tells. */
+export function viewerOf({ match }: GameState): Viewer | undefined {
+  return !match || match.perspective === "unknown" ? undefined : match.perspective;
 }
 
 /** The moment of the match a state belongs to, for items shown only in some. */

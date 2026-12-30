@@ -22,7 +22,8 @@
   // The match in progress or, in the menus, an example.
   // svelte-ignore state_referenced_locally
   const stop = baking.game.onState(({ match }) => {
-    editor.source = match ? "game" : "playing";
+    const source = match ? "game" : "playing";
+    if (source !== editor.source) editor.watch(source);
   }, { maxRate: 1 });
   $effect(() => stop);
 

@@ -1,7 +1,6 @@
 <script lang="ts">
+  import type { TemplateLook } from "@bakingcore/overlay-elements";
   import type { Baking } from "@bakingcore/sdk";
-  import type { PreviewSource } from "../scene/preview.ts";
-  import { moments } from "../shared/scene.ts";
   import Canvas from "./Canvas.svelte";
   import Dialog from "./Dialog.svelte";
   import { Editor } from "./editor.svelte.ts";
@@ -9,10 +8,13 @@
   import Icon from "./Icon.svelte";
   import Inspector from "./Inspector.svelte";
   import { shortcut } from "./keys.ts";
-  import { t } from "./language.ts";
+  import { inLanguage, t } from "./language.ts";
   import Layers from "./Layers.svelte";
+  import NewScene from "./NewScene.svelte";
   import Obs from "./Obs.svelte";
   import Palette from "./Palette.svelte";
+  import { readTemplate, type TemplateOffer } from "./templates.ts";
+  import PreviewBar from "./PreviewBar.svelte";
   import { View } from "./view.svelte.ts";
 
   const { baking, scene: first }: { baking: Baking; scene?: string | undefined } = $props();
@@ -22,7 +24,7 @@
   const view = new View();
 
   let canvas = $state<Canvas>();
-  let dialog = $state<"obs" | "delete" | "shortcuts">();
+  let dialog = $state<"new" | "obs" | "delete" | "shortcuts">();
   let menu = $state(false);
   let renewed = $state(0);
   let problem = $state("");
@@ -56,6 +58,24 @@
     await attempt(
       async () => editor.create(await readScene(baking, await file.text())),
       t("importFailed"),
+    );
+  }
+
+  /** Asks what to start from, unless there is nothing to choose. */
+  function newScene() {
+    if (editor.templates.length > 0) dialog = "new";
+    else void attempt(() => editor.create());
+  }
+
+  async function start(template?: TemplateOffer, look?: TemplateLook) {
+    dialog = undefined;
+    if (!template) return attempt(() => editor.create());
+    await attempt(
+      async () => {
+        const scene = await readTemplate(baking, template, look);
+        await editor.create({ ...scene, name: editor.freeName(scene.name) });
+      },
+      t("templateFailed", { name: inLanguage(template.entry.title) }),
     );
   }
 
@@ -123,7 +143,7 @@
     <h2>{t("noScene")}</h2>
     <p class="soft">{t("noSceneHelp")}</p>
     <div class="row">
-      <button class="main" onclick={() => attempt(() => editor.create())}>{t("newScene")}</button>
+      <button class="main" onclick={newScene}>{t("newScene")}</button>
       <button onclick={() => picker.click()}>{t("import")}</button>
     </div>
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
@@ -142,7 +162,7 @@
           <option value={id}>{id === scene.id ? scene.name : name}</option>
         {/each}
       </select>
-      {@render button("plus", t("newScene"), () => attempt(() => editor.create()))}
+      {@render button("plus", t("newScene"), newScene)}
       <div class="menu">
         <button class="quiet" title={t("scene")} aria-label={t("scene")} aria-expanded={menu} onclick={() => (menu = !menu)}>
           <Icon name="more" />
@@ -205,18 +225,7 @@
       {/if}
       <Canvas bind:this={canvas} {editor} {view} {renewed} />
       <footer>
-        <label class="row">
-          {#if !narrow}{t("preview")}{/if}
-          <select aria-label={t("preview")} value={editor.source} onchange={(event) => (editor.source = event.currentTarget.value as PreviewSource)}>
-            <option value="game">{t("followGame")}</option>
-            {#each moments as moment (moment)}
-              <option value={moment}>{t(moment)}</option>
-            {/each}
-          </select>
-        </label>
-        {#if editor.source !== "game"}
-          <button onclick={() => canvas?.tell({ type: "goal" })}>{t("tryGoal")}</button>
-        {/if}
+        <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
         <span class="space"></span>
         {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
         {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
@@ -271,6 +280,10 @@
       </dl>
     </Dialog>
   {/if}
+{/if}
+
+{#if dialog === "new"}
+  <NewScene {editor} onclose={() => (dialog = undefined)} onchoose={start} />
 {/if}
 
 <style>
@@ -409,17 +422,12 @@
   footer {
     grid-row: 3;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
     border-top: 1px solid var(--line);
     background: var(--surface);
-  }
-  footer label {
-    min-width: 0;
-  }
-  footer select {
-    width: auto;
   }
   .space {
     flex: 1;

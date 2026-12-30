@@ -71,6 +71,22 @@ export function isShown(setting: Setting, values: Record<string, unknown>): bool
   );
 }
 
+/** Settings of the same meaning: only where they are shown may differ, and their default. */
+const meaning = ({ default: _, when: __, group: ___, ...rest }: Setting): string =>
+  JSON.stringify(rest);
+
+/** The settings that several elements have in common, as the first one shows them. */
+export function shared([first, ...others]: readonly Settings[]): Settings {
+  return Object.fromEntries(
+    Object.entries(first ?? {}).filter(([name, setting]) =>
+      others.every((settings) => {
+        const other = Object.hasOwn(settings, name) ? settings[name] : undefined;
+        return other && meaning(other) === meaning(setting);
+      }),
+    ),
+  );
+}
+
 export function translate(text: Text, language: string): string {
   if (typeof text === "string") return text;
   return text[language] ?? text[language.split("-")[0] ?? ""] ?? text.en;

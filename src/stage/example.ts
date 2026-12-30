@@ -1,7 +1,7 @@
 /** An invented match, so that the editor has something to show without a game. */
 
-import type { GameEvent, GameState, Match, Player, PlayerRef, Stop } from "@bakingcore/sdk";
-import type { Moment } from "../shared/scene.ts";
+import type { EventKind, GameEvent, GameState, Match, Player, PlayerRef, Stop } from "@bakingcore/sdk";
+import type { Moment, Viewer } from "../shared/scene.ts";
 import type { Game } from "./game.ts";
 
 const PHASES: Record<Exclude<Moment, "menu">, Match["phase"]> = {
@@ -11,6 +11,8 @@ const PHASES: Record<Exclude<Moment, "menu">, Match["phase"]> = {
   replay: "goalReplay",
   ended: "ended",
 };
+
+const GOALS = [2, 1] as const;
 
 const NAMES = ["Comet", "Quasar", "Nimbus", "Falcon", "Ember", "Rocketeer"];
 
@@ -52,10 +54,21 @@ function player(index: number, seconds: number): Player {
   };
 }
 
-export function exampleState(moment: Moment, seconds: number): GameState {
+/** What a match looks like at one moment, with the goals of each team. */
+export function exampleState(
+  moment: Moment,
+  seconds: number,
+  [blue, orange]: readonly [number, number] = GOALS,
+  viewer: Viewer = "spectator",
+): GameState {
   if (moment === "menu") return { connection: "connected", match: null };
-  const players = NAMES.map((_, index) => player(index, seconds));
-  const first = players[0] as Player;
+  const all = NAMES.map((_, index) => player(index, seconds));
+  const first = all[0] as Player;
+  // While someone plays, the game may hide the cars of all the others.
+  const players =
+    viewer === "spectator"
+      ? all
+      : all.map((one) => (one === first ? one : { ...one, car: { missing: "hidden" as const } }));
   const running = moment === "playing";
   const clock = moment === "ended" ? 0 : 204 - (running ? Math.floor(seconds) % 200 : 0);
   return {
@@ -67,19 +80,19 @@ export function exampleState(moment: Moment, seconds: number): GameState {
       joinedInProgress: false,
       phase: PHASES[moment],
       paused: false,
-      perspective: "spectator",
-      localPlayer: null,
+      perspective: viewer,
+      localPlayer: viewer === "player" ? first.shortcut : null,
       arena: "Stadium_P",
       playlist: null,
       clock: { seconds: clock, overtime: false },
       teams: [
-        { number: 0, name: "Blue", score: 2, primaryColor: "#1873FF", secondaryColor: "#E5E5E5" },
-        { number: 1, name: "Orange", score: 1, primaryColor: "#C26418", secondaryColor: "#E5E5E5" },
+        { number: 0, name: "Blue", score: blue, primaryColor: "#1873FF", secondaryColor: "#E5E5E5" },
+        { number: 1, name: "Orange", score: orange, primaryColor: "#C26418", secondaryColor: "#E5E5E5" },
       ],
       players,
       ball: { speed: Math.round(60 + 40 * Math.sin(seconds * 1.3)), team: 0 },
       target: ref(first),
-      winner: moment === "ended" ? 0 : null,
+      winner: moment !== "ended" ? null : blue >= orange ? 0 : 1,
       savedReplay: null,
       replayPosition: null,
     },
@@ -88,19 +101,63 @@ export function exampleState(moment: Moment, seconds: number): GameState {
 
 const ref = ({ shortcut, name, team }: Player): PlayerRef => ({ shortcut, name, team });
 
+/** How long each part of a goal lasts, in milliseconds. Shorter than in the game. */
+const LASTS = { before: 1000, goal: 4000, replay: 5000, countdown: 3000 };
+
 export class ExampleGame implements Game {
   #moment: Moment = "playing";
+  #viewer: Viewer = "spectator";
+  #goals: [number, number] = [...GOALS];
+  #next: ReturnType<typeof setTimeout> | undefined;
   readonly #states = new Set<() => void>();
   readonly #events = new Set<(event: GameEvent) => void>();
   readonly #start = performance.now();
 
-  set moment(moment: Moment) {
+  /** Stays at this moment, until something else is asked. */
+  hold(moment: Moment, viewer: Viewer): void {
+    this.#viewer = viewer;
+    clearTimeout(this.#next);
+    this.#goals = [...GOALS];
+    this.#enter(moment);
+  }
+
+  /** Goes through a goal as the game does, back to the match. */
+  playGoal(viewer: Viewer, over: () => void): void {
+    this.hold("playing", viewer);
+    const then = (delay: number, step: () => void) => {
+      this.#next = setTimeout(step, delay);
+    };
+    then(LASTS.before, () => {
+      this.#score();
+      then(LASTS.goal, () => {
+        this.#enter("replay");
+        this.#send({ type: "goalReplayStarted" });
+        then(LASTS.replay, () => {
+          this.#send({ type: "goalReplayEnded" });
+          this.#enter("countdown");
+          this.#send({ type: "countdownStarted" });
+          then(LASTS.countdown, () => {
+            this.#enter("playing");
+            this.#send({ type: "roundStarted" });
+            over();
+          });
+        });
+      });
+    });
+  }
+
+  #enter(moment: Moment): void {
     this.#moment = moment;
-    for (const send of this.#states) send();
+    for (const send of [...this.#states]) send();
+  }
+
+  #send(event: EventKind): void {
+    const sent: GameEvent = { at: Date.now(), matchKey: "example", inReplay: false, ...event };
+    for (const listener of [...this.#events]) listener(sent);
   }
 
   get state(): GameState {
-    return exampleState(this.#moment, (performance.now() - this.#start) / 1000);
+    return exampleState(this.#moment, (performance.now() - this.#start) / 1000, this.#goals, this.#viewer);
   }
 
   onState(listener: (state: GameState) => void, maxRate: number): Stop {
@@ -120,19 +177,13 @@ export class ExampleGame implements Game {
     return () => void this.#events.delete(listener);
   }
 
-  /** Makes a player score, for elements that only appear at that time. */
-  score(): void {
-    const players = exampleState("playing", 0).match?.players ?? [];
+  #score(): void {
+    const { players = [] } = this.state.match ?? {};
     const scorer = players[Math.floor(Math.random() * players.length)] as Player;
     const assister = players.find((one) => one.team === scorer.team && one !== scorer);
-    const common = { at: Date.now(), matchKey: "example", inReplay: false };
-    const stat = (name: string, one: Player): GameEvent => ({
-      ...common,
-      type: "statEarned",
-      data: { stat: name, label: name, player: ref(one), other: null },
-    });
-    const goal: GameEvent = {
-      ...common,
+    this.#goals[scorer.team === 0 ? 0 : 1]++;
+    this.#enter("goal");
+    this.#send({
       type: "goalScored",
       data: {
         scorer: ref(scorer),
@@ -142,11 +193,14 @@ export class ExampleGame implements Game {
         roundSeconds: 38,
         location: { x: 0, y: 5120, z: 300 },
       },
-    };
+    });
     // The game also announces both players on their own.
-    const events = [goal, stat("Goal", scorer), ...(assister ? [stat("Assist", assister)] : [])];
-    for (const listener of [...this.#events]) {
-      for (const event of events) listener(event);
-    }
+    const stat = (name: string, one: Player) =>
+      this.#send({
+        type: "statEarned",
+        data: { stat: name, label: name, player: ref(one), other: null },
+      });
+    stat("Goal", scorer);
+    if (assister) stat("Assist", assister);
   }
 }

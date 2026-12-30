@@ -201,6 +201,7 @@
               <Icon name="clock" />
             </span>
           {/if}
+          {#if own?.viewer}<span class="soft viewer">{t(own.viewer)}</span>{/if}
         </button>
       {/if}
       <button
@@ -280,6 +281,10 @@
   }
   .fold[aria-expanded="true"] :global(svg) {
     transform: rotate(90deg);
+  }
+  .viewer {
+    flex: none;
+    font-size: 12px;
   }
   .moments {
     display: flex;

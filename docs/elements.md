@@ -75,7 +75,7 @@ box. Any framework can draw in it.
 | `call(item, input)` | Calls a function of a plugin, if it is open to scenes |
 | `baseUrl` | Address of the `web` folder of the plugin |
 | `language` | Language of the app |
-| `preview` | `true` in the editor |
+| `preview` | `true` in the editor while an invented match is held at one moment: show examples of what only happens at times, such as a goal. With the real game, it is `false` |
 | `signal` | Aborted when the element goes away, to stop timers and requests |
 
 What comes from `ctx` stops by itself when the element goes away.
@@ -161,6 +161,39 @@ losing the place, the size or the layer.
   are together and scenes do not change.
 - When the plugin of the variant is absent, scenes show the original.
 - `variantOf` names an original, not another variant.
+
+## Offer a complete overlay
+
+A plugin can also offer whole scenes. Users find them under **New scene**, and get a
+copy that they change like any other. Build the scene in the editor, use **Export**,
+then put the file in the `web` folder:
+
+```json
+{
+  "point": "baking.overlay-editor@1/templates",
+  "entry": {
+    "id": "caster",
+    "title": { "en": "Caster", "fr": "Commentateur" },
+    "description": "Everything for a tournament.",
+    "scene": "templates/caster.json",
+    "picture": "templates/caster.webp"
+  }
+}
+```
+
+- `uses` must ask for version `1.2` of `baking.overlay-editor`.
+- `picture` shows what it looks like, best at 16:9.
+- The scene takes the name of the template. In the file, the names of layers and
+  elements, and the texts in `props`, can be given per language:
+  `{ "en": "Victory", "fr": "Victoire" }`.
+- `looks` offers the same scene with other settings, each with its title and its
+  picture: `[{ "title": "Dark", "picture": "dark.webp", "props": { "theme": "dark" } }]`.
+  The values replace those of the settings that are already in the file.
+- Layers of the scene can be for some moments of the match only, and for players or
+  spectators: a single overlay can follow the match from start to end.
+- A scene can hold elements of other plugins. Without them, the editor says which
+  plugin is missing.
+- Changing a template later does not change the scenes made from it.
 
 ## With TypeScript
 

@@ -1,18 +1,21 @@
 /** The state of the editor, and everything the user can do to a scene. */
 
-import type { ElementEntry, Settings } from "@bakingcore/overlay-elements";
+import type { ElementEntry, Settings, TemplateEntry } from "@bakingcore/overlay-elements";
 import type { Baking } from "@bakingcore/sdk";
 import type { FromFrame, PreviewSource } from "../scene/preview.ts";
 import {
   ELEMENTS,
   SCENES,
+  TEMPLATES,
   elementKey,
   newId,
   shownItems,
   type Item,
   type Layer,
+  type Now,
   type Scene,
   type SceneSummary,
+  type Viewer,
 } from "../shared/scene.ts";
 import { complete } from "../shared/settings.ts";
 import {
@@ -35,6 +38,7 @@ import { History } from "./history.ts";
 import * as items from "./items.ts";
 import * as layers from "./layers.ts";
 import { inLanguage, t } from "./language.ts";
+import type { TemplateOffer } from "./templates.ts";
 
 const CLIPBOARD = "baking-overlay-items";
 
@@ -67,9 +71,18 @@ export class Editor {
   scene = $state.raw<Scene>();
   selection = $state.raw<ReadonlySet<string>>(new Set());
   offers = $state.raw<Offer[]>([]);
+  templates = $state.raw<TemplateOffer[]>([]);
   definitions = $state.raw<Record<string, Definition>>({});
   statuses = $state.raw<Record<string, Status>>({});
-  source = $state<PreviewSource>("playing");
+  /** A new object at each choice: the same moment again ends a goal being played. */
+  chosen = $state.raw<{ source: PreviewSource; viewer: Viewer }>({
+    source: "playing",
+    viewer: "spectator",
+  });
+  /** What the preview shows now, whatever was chosen. */
+  now = $state.raw<Now>({ moment: "playing", viewer: "spectator" });
+  /** The preview goes through a goal. */
+  playing = $state(false);
   saving = $state.raw<Saving>({ is: "saved" });
   canUndo = $state(false);
   canRedo = $state(false);
@@ -106,6 +119,7 @@ export class Editor {
     private readonly options: EditorOptions = {},
   ) {
     baking.extensions<ElementEntry>(ELEMENTS, (offers) => (this.offers = offers));
+    baking.extensions<TemplateEntry>(TEMPLATES, (offers) => (this.templates = offers));
     baking.watch<SceneSummary[]>(`${SCENES}/list`, (list) => void this.#listed(list));
   }
 
@@ -170,6 +184,14 @@ export class Editor {
     this.#opening = next.id;
     await this.baking.call(`${SCENES}/save`, { scene: next });
     await this.open(next.id);
+  }
+
+  /** So that a template used twice gives two scenes the user can tell apart. */
+  freeName(name: string): string {
+    const names = new Set(this.scenes.map((scene) => scene.name));
+    let free = name;
+    for (let n = 2; names.has(free); n++) free = `${name} ${n}`;
+    return free;
   }
 
   async duplicateScene(): Promise<void> {
@@ -605,10 +627,28 @@ export class Editor {
     return boundsOf(this.selected);
   }
 
+  // The preview
+
+  get source(): PreviewSource {
+    return this.chosen.source;
+  }
+
+  /** Follows the game, or stays at one moment. */
+  watch(source: PreviewSource, viewer = this.chosen.viewer): void {
+    this.playing = false;
+    this.chosen = { source, viewer };
+  }
+
   // What the frame that draws the scene says
 
   heard(message: FromFrame): void {
     switch (message.type) {
+      case "now":
+        this.now = message.now;
+        break;
+      case "played":
+        if (this.playing) this.watch("playing");
+        break;
       case "status":
         this.statuses = { ...this.statuses, [message.item]: message.status };
         break;

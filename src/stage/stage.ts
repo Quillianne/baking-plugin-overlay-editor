@@ -12,15 +12,18 @@ import type {
 import type { ExtensionEntry, Stop } from "@bakingcore/sdk";
 import {
   elementKey,
+  isNow,
   pictureId,
   shownItems,
   type Item,
-  type Moment,
+  type Motion,
+  type Move,
+  type Now,
   type Scene,
 } from "../shared/scene.ts";
 import { complete, migrate } from "../shared/settings.ts";
 import { savedBy, shownBy } from "../shared/variants.ts";
-import { momentOf, rateOf, type Game } from "./game.ts";
+import { momentOf, rateOf, viewerOf, type Game } from "./game.ts";
 
 export type Offer = ExtensionEntry<ElementEntry>;
 
@@ -28,7 +31,7 @@ export interface StageOptions {
   root: HTMLElement;
   game: Game;
   language: string;
-  /** In the editor, items hidden by the moment are dimmed instead. */
+  /** In the editor. */
   preview: boolean;
   watch(plugin: string, item: string, listener: (value: unknown) => void): Stop;
   call(plugin: string, item: string, input: unknown): Promise<unknown>;
@@ -36,12 +39,19 @@ export interface StageOptions {
   picture(id: string): Promise<string>;
   /** Loads the module of an element. */
   load?(url: string): Promise<unknown>;
+  onNow?(now: Now): void;
   onStatus?(item: string, status: Status): void;
   /** The settings of an element are known once its module is loaded. */
   onDefinition?(element: string, definition: ElementDefinition): void;
   /** Settings saved with an older version of an element were converted. */
   onMigrated?(item: string, element: string, version: number, props: Record<string, unknown>): void;
 }
+
+/**
+ * What the editor shows. Only a match that is held at one moment has examples of
+ * what could happen: with the others, elements show what really does.
+ */
+export type Mode = "held" | "running" | "real";
 
 export type Status =
   | { is: "loading" }
@@ -54,19 +64,49 @@ export class Stage {
   readonly #views = new Map<string, View>();
   #offers = new Map<string, Offer>();
   #scene: Scene | undefined;
-  #moment: Moment = "menu";
+  /** In the menus, nothing tells who is there: the last one, or a player. */
+  #now: Now = { moment: "menu", viewer: "player" };
+  #told: Now | undefined;
+  #selected: ReadonlySet<string> = new Set();
+  #mode: Mode = "real";
   /** What was last checked for each element that an item keeps without showing it. */
   readonly #checked = new Map<string, string>();
   readonly #stop: Stop;
 
   constructor(private readonly options: StageOptions) {
     this.#stop = options.game.onState((state) => {
-      const moment = momentOf(state);
-      if (moment !== this.#moment) {
-        this.#moment = moment;
-        for (const view of this.#views.values()) view.place(moment);
+      const now = { moment: momentOf(state), viewer: viewerOf(state) ?? this.#now.viewer };
+      const { moment, viewer } = this.#now;
+      if (now.moment !== moment || now.viewer !== viewer) {
+        this.#now = now;
+        for (const view of this.#views.values()) view.place(now);
+      }
+      if (this.#told !== this.#now) {
+        this.#told = this.#now;
+        options.onNow?.(this.#now);
       }
     }, 10);
+  }
+
+  set mode(mode: Mode) {
+    if (mode === this.#mode) return;
+    const examples = (one: Mode) => one === "held";
+    const again = examples(mode) !== examples(this.#mode);
+    this.#mode = mode;
+    for (const view of this.#views.values()) {
+      view.mode = mode;
+      view.place(this.#now);
+      if (again) view.restart();
+    }
+  }
+
+  /** In the editor, what is selected can be seen even when it is not its moment. */
+  select(ids: Iterable<string>): void {
+    this.#selected = new Set(ids);
+    for (const [id, view] of this.#views) {
+      view.selected = this.#selected.has(id);
+      view.place(this.#now);
+    }
   }
 
   /** What plugins offer at the moment. */
@@ -104,14 +144,15 @@ export class Stage {
     for (const [depth, item] of items.entries()) {
       let view = this.#views.get(item.id);
       if (!view) {
-        view = new View(this.options, item);
+        view = new View(this.options, item, this.#mode);
+        view.selected = this.#selected.has(item.id);
         this.#views.set(item.id, view);
         root.append(view.box);
       }
       // Moving the box in the page instead would restart videos and animations.
       view.box.style.zIndex = String(depth);
       const { key, version, props } = shownBy(item, this.#offers);
-      view.update({ ...item, version, props }, this.#offers.get(key), this.#moment);
+      view.update({ ...item, version, props }, this.#offers.get(key), this.#now);
       if (this.options.preview && item.variants) this.#checkOthers(item, key);
     }
   }
@@ -158,6 +199,20 @@ async function loadElement({ load }: StageOptions, offer: Offer): Promise<Elemen
   return module.default;
 }
 
+const AWAY: Record<Exclude<Move, "none">, Keyframe> = {
+  fade: { opacity: 0 },
+  left: { opacity: 0, transform: "translateX(-60%)" },
+  right: { opacity: 0, transform: "translateX(60%)" },
+  top: { opacity: 0, transform: "translateY(-100%)" },
+  bottom: { opacity: 0, transform: "translateY(100%)" },
+  zoom: { opacity: 0, transform: "scale(0.6)" },
+  // Beyond the box, where shadows are.
+  wipe: { clipPath: "inset(-20% 100% -20% -20%)" },
+};
+const HERE: Partial<Record<Move, Keyframe>> = { wipe: { clipPath: "inset(-20% -20% -20% -20%)" } };
+/** A wipe goes on in the same direction. */
+const GONE: Partial<Record<Move, Keyframe>> = { wipe: { clipPath: "inset(-20% -20% -20% 100%)" } };
+
 /** An element while it is mounted. */
 interface Mounted {
   handle: ElementHandle | undefined;
@@ -176,19 +231,26 @@ class View {
   #turn = 0;
   #applied: { props: string; size: string } | undefined;
   #gone = false;
+  selected = false;
+  #now: Now | undefined;
+  #shown: boolean | undefined;
+  #motion: Animation | undefined;
+  /** Until it has finished to leave. */
+  #leaving: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly options: StageOptions,
     item: Item,
+    public mode: Mode,
   ) {
     this.#item = item;
     this.box.className = "item";
     this.box.dataset.id = item.id;
   }
 
-  update(item: Item, offer: Offer | undefined, moment: Moment): void {
+  update(item: Item, offer: Offer | undefined, now: Now): void {
     this.#item = item;
-    this.place(moment);
+    this.place(now);
     const source = (one: Offer | undefined) => one && one.baseUrl + one.entry.module;
     if (source(offer) !== source(this.#offer) || (!offer && !this.#offer && this.#turn === 0)) {
       this.#offer = offer;
@@ -198,20 +260,69 @@ class View {
     }
   }
 
-  place(moment: Moment): void {
+  /** Starts the element again, for what it was only told at the start. */
+  restart(): void {
+    this.#turn++;
+    this.#unmount();
+    if (this.#definition) void this.#apply();
+    // Its module is still coming.
+    else if (this.#offer) void this.#load();
+  }
+
+  place(now: Now): void {
+    this.#now = now;
     const { style } = this.box;
-    const { x, y, width, height, rotation = 0, opacity = 1, hidden, during } = this.#item;
+    const { x, y, width, height, rotation = 0, opacity = 1, hidden, motion } = this.#item;
     style.width = `${width}px`;
     style.height = `${height}px`;
     style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg)`;
-    const now = !during || during.includes(moment);
-    const dimmed = !now && this.options.preview;
-    style.opacity = String(dimmed ? opacity * 0.25 : now ? opacity : 0);
-    style.visibility = hidden || (!now && !dimmed) ? "hidden" : "visible";
+    const shown = isNow(this.#item, now);
+    const live = !this.options.preview || this.mode === "running";
+    if (this.#shown !== shown) {
+      const first = this.#shown === undefined;
+      this.#shown = shown;
+      this.#stopMotion();
+      if (motion && live && !first && !hidden) this.#move(shown, motion);
+    }
+    // Otherwise the box fades by itself, through its style.
+    style.transition = motion ? "none" : "";
+    // Dimmed rather than hidden, so that it can still be changed.
+    const dimmed = !shown && !live && this.selected;
+    const seen = shown || this.#leaving !== undefined;
+    style.opacity = String(seen ? opacity : dimmed ? opacity * 0.25 : 0);
+    style.visibility = hidden || !(seen || dimmed) ? "hidden" : "visible";
+  }
+
+  #move(comes: boolean, motion: Motion): void {
+    const { duration, delay = 0 } = motion;
+    const move = comes ? motion.in : motion.out;
+    const host = this.box.firstElementChild;
+    if (move === "none" || !host) return;
+    const here = HERE[move] ?? {};
+    const away = AWAY[move];
+    this.#motion = comes
+      ? host.animate([away, here], { duration, delay, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" })
+      : host.animate([here, GONE[move] ?? away], { duration, easing: "ease-in", fill: "forwards" });
+    // Cancelling it is not an error.
+    this.#motion.finished.catch(() => {});
+    if (comes) return;
+    // OBS may pause animations of a source that is not shown, but not timers.
+    this.#leaving = setTimeout(() => {
+      this.#stopMotion();
+      if (this.#now) this.place(this.#now);
+    }, duration);
+  }
+
+  #stopMotion(): void {
+    clearTimeout(this.#leaving);
+    this.#leaving = undefined;
+    this.#motion?.cancel();
+    this.#motion = undefined;
   }
 
   destroy(): void {
     this.#gone = true;
+    clearTimeout(this.#leaving);
     this.#turn++;
     this.#unmount();
     this.box.remove();
@@ -360,7 +471,7 @@ class View {
         return mounted.size;
       },
       language: options.language,
-      preview: options.preview,
+      preview: options.preview && this.mode === "held",
       baseUrl: offer.baseUrl,
       signal,
       game: {
