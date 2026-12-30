@@ -6,10 +6,13 @@ import { Screens, type Key } from "./screens.ts";
 
 const baking = await connect();
 const library = await Library.open(baking.storage, async (list) => {
-  await baking.pages.setVariants(
-    PAGE,
-    list.map(({ id, name }) => ({ id, title: name })),
-  );
+  // The published SDK has no `remove` yet. An app that does not know it ignores it.
+  await baking.request("pages.setVariants", {
+    page: PAGE,
+    variants: list.map(({ id, name }) => ({ id, title: name })),
+    // For the user to delete an overlay from the app.
+    remove: `${SCENES}/remove`,
+  });
   await baking.publish(`${SCENES}/list`, list);
 });
 
