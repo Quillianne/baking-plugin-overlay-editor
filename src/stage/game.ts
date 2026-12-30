@@ -1,6 +1,6 @@
 /** Where elements get the state of the game: the real one, or an example. */
 
-import type { Baking, GameEvent, GameState, Stop } from "@bakingcore/sdk";
+import type { Baking, GameEvent, GameState, Match, Stop } from "@bakingcore/sdk";
 import type { Moment, Viewer } from "../shared/scene.ts";
 
 export interface Game {
@@ -102,13 +102,27 @@ export function rateOf(options: { maxRate?: number } | undefined): number {
   return Number.isFinite(rate) && rate > 0 ? Math.min(rate, 120) : DEFAULT_RATE;
 }
 
+/** As the game numbers them: freeplay, custom training and its editor, freeplay with friends. */
+const TRAINING = new Set([9, 20, 21, 73]);
+
+/** Whether someone trains, rather than plays a match. */
+export function isFreeplay({ playlist, guid, savedReplay, players }: Match): boolean {
+  if (savedReplay) return false;
+  if (playlist !== null && playlist !== 0) return TRAINING.has(playlist);
+  // The game did not say: only training has a single player, and no online match.
+  return guid === null && players.length === 1;
+}
+
 /** Who sees the match, or `undefined` as long as nothing tells. */
 export function viewerOf({ match }: GameState): Viewer | undefined {
+  // Alone, nothing tells a player from a camera.
+  if (match && isFreeplay(match)) return "player";
   return !match || match.perspective === "unknown" ? undefined : match.perspective;
 }
 
 /** The moment of the match a state belongs to, for items shown only in some. */
 export function momentOf({ match }: GameState): Moment {
+  if (match && isFreeplay(match)) return "freeplay";
   switch (match?.phase) {
     case undefined:
       return "menu";

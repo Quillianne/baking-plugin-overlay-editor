@@ -1,6 +1,6 @@
 {
   "name": "baking.scenes",
-  "version": "1.4",
+  "version": "1.5",
   "description": "The overlays made by the user.",
   "data": {
     "list": {
@@ -122,6 +122,10 @@
                 "description": "What the editor shows behind the scene: `grid`, `dark`, `light` or a picture. It is never shown on stream.",
                 "type": "string"
               },
+              "freeplay": {
+                "description": "What it shows in freeplay: what is for the moment `freeplay`, nothing, or the same as in play. `own` if absent.",
+                "enum": ["own", "none", "match"]
+              },
               "items": {
                 "description": "From back to front.",
                 "type": "array",
@@ -167,7 +171,7 @@
                       "description": "When to show it. Always if absent.",
                       "type": "array",
                       "items": {
-                        "enum": ["menu", "countdown", "playing", "goal", "replay", "ended", "waiting", "paused"]
+                        "enum": ["menu", "countdown", "playing", "goal", "replay", "ended", "freeplay", "waiting", "paused"]
                       }
                     },
                     "viewer": {
@@ -207,7 +211,7 @@
                       "description": "When to show its items, among the moments of each one. Always if absent.",
                       "type": "array",
                       "items": {
-                        "enum": ["menu", "countdown", "playing", "goal", "replay", "ended", "waiting", "paused"]
+                        "enum": ["menu", "countdown", "playing", "goal", "replay", "ended", "freeplay", "waiting", "paused"]
                       }
                     },
                     "viewer": {
