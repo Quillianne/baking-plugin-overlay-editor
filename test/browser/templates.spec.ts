@@ -5,12 +5,12 @@ test.use({ plugins: ["test/browser/fixtures/templates"] });
 test("a ready-made overlay becomes a scene like the others", async ({ editor, page }) => {
   // The fixture chose the empty scene.
   await expect(editor.items).toHaveCount(0);
-  const scenes = page.getByRole("combobox", { name: "Scenes" });
+  const scenes = page.getByRole("combobox", { name: "Overlays" });
   const choose = async () => {
-    await page.getByRole("button", { name: "New scene" }).click();
-    await page.getByRole("dialog", { name: "New scene" }).getByRole("button", { name: "Big title" }).click();
+    await page.getByRole("button", { name: "New overlay" }).click();
+    await page.getByRole("dialog", { name: "New overlay" }).getByRole("button", { name: "Big title" }).click();
   };
-  await page.getByRole("button", { name: "New scene" }).click();
+  await page.getByRole("button", { name: "New overlay" }).click();
   const picture = page.getByRole("dialog").getByRole("button", { name: "Big title" }).locator("img");
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
@@ -34,13 +34,13 @@ test("a ready-made overlay becomes a scene like the others", async ({ editor, pa
 
 test("says when a ready-made overlay cannot be opened", async ({ editor, page }) => {
   await expect(editor.items).toHaveCount(0);
-  await page.getByRole("button", { name: "New scene" }).click();
+  await page.getByRole("button", { name: "New overlay" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Broken" }).click();
   await expect(page.getByRole("alert")).toContainText("“Broken” could not be opened.");
 });
 
 test("a ready-made overlay can have several looks", async ({ editor, page }) => {
-  await page.getByRole("button", { name: "New scene" }).click();
+  await page.getByRole("button", { name: "New overlay" }).click();
   const family = page.getByRole("region", { name: "In colours" });
   await expect(family.getByRole("button")).toHaveText(["Blue", "Green"]);
   await family.getByRole("button", { name: "Blue" }).click();
@@ -51,4 +51,20 @@ test("a ready-made overlay can have several looks", async ({ editor, page }) => 
     { text: "Ready", color: "#0000ff" },
     { text: "Set" },
   ]);
+});
+
+test("the app can ask for a new overlay", async ({ app, editor, page }) => {
+  await expect(editor.items).toHaveCount(0);
+  const address = new URL(app.editor);
+  address.searchParams.set("create", "scene");
+  await page.goto(address.href);
+  const dialog = page.getByRole("dialog", { name: "New overlay" });
+  await dialog.getByRole("button", { name: "Big title" }).click();
+  await expect(page.locator(".scenes option:checked")).toHaveText("Big title");
+  await expect(page.locator(".scenes option")).toHaveCount(2);
+
+  // Loading the page again does not ask again.
+  await page.reload();
+  await expect(page.locator(".scenes option")).toHaveCount(2);
+  await expect(dialog).toHaveCount(0);
 });

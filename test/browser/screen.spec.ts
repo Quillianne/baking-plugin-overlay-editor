@@ -60,13 +60,13 @@ test("choosing a screen shows it in the preview, or helps to make it", async ({ 
     page.getByRole("group", { name: "Preview" }).getByRole("button", { name, exact: true });
   await menu.getByRole("button", { name: "Break" }).click();
   await expect(moment("Break")).toHaveAttribute("aria-pressed", "true");
-  await expect(menu).toContainText("nothing made for “Break”");
+  await expect(menu).toContainText("nothing made for “Break screen”");
 
   await menu.getByRole("button", { name: "Create it" }).click();
   await expect(menu).toHaveCount(0);
   await editor.add("Text");
   const { layers, items } = await editor.saved();
-  expect(layers).toEqual([{ id: items[0]?.layer, name: "Break", during: ["paused"] }]);
+  expect(layers).toEqual([{ id: items[0]?.layer, name: "Break screen", during: ["paused"] }]);
 
   await page.getByRole("button", { name: /^On stream/ }).click();
   await expect(menu).not.toContainText("nothing made");

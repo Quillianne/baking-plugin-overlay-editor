@@ -5,7 +5,7 @@ overlays with the mouse, and show them in OBS or above the game.
 
 ![The editor, with a title and the speed of the ball](docs/editor.png)
 
-- Each scene has its own address, to add to OBS as a browser source. It follows
+- Each overlay has its own address, to add to OBS as a browser source. It follows
   the editor: no need to reload anything.
 - Text, pictures and shapes come with it. Other plugins add their own elements,
   such as a score or the boost of players.
@@ -14,7 +14,7 @@ overlays with the mouse, and show them in OBS or above the game.
   comes and goes.
 - The preview stays at any moment, or plays a whole goal: the goal, its replay and the
   kick-off.
-- A new scene can start from a ready-made overlay. Any plugin can offer some, and
+- A new overlay can start from a ready-made overlay. Any plugin can offer some, and
   everything in them can be changed.
 - Several elements can be selected to change at once the settings they share.
 - Elements can have several appearances, made by any plugin. Changing keeps the place
@@ -23,13 +23,13 @@ overlays with the mouse, and show them in OBS or above the game.
   can be made wider to read them.
 - Layers hold several elements, to show, hide or lock them together, always or only
   at some moments.
-- In freeplay and custom training, a scene shows what was made for them, nothing at all, or
+- In freeplay and custom training, an overlay shows what was made for them, nothing at all, or
   the same as in a match.
 - Beside the match, there is a waiting screen and a break, with a countdown. They are
   chosen in the editor, under **On stream**, or with a Stream Deck, and another plugin can ask for them
   between two matches.
 - Without the game, the editor shows an invented match.
-- Scenes can be exported to a file, with their pictures.
+- Overlays can be exported to a file, with their pictures.
 
 The interface is in English and French.
 

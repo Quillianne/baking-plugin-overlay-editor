@@ -20,8 +20,8 @@ test("adds elements by a click or by dragging them", async ({ editor, page }) =>
 
 test("opens the scene that was chosen in the app", async ({ app, editor, page }) => {
   const { id } = await editor.saved();
-  await page.getByRole("button", { name: "New scene" }).click();
-  const scenes = page.getByRole("combobox", { name: "Scenes" });
+  await page.getByRole("button", { name: "New overlay" }).click();
+  const scenes = page.getByRole("combobox", { name: "Overlays" });
   await expect(scenes).not.toHaveValue(id);
 
   const url = new URL(app.editor);
@@ -175,7 +175,7 @@ test("orders, hides, locks and renames in the layers", async ({ editor, page }) 
   await page.getByRole("button", { name: "Lock: Text" }).click();
   const at = await editor.at(960, 540);
   await page.mouse.click(at.x, at.y);
-  await expect(page.getByRole("heading", { name: "Scene" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overlay" })).toBeVisible();
 });
 
 test("a picture is kept, and follows the scene in its file", async ({ editor, page }) => {
@@ -189,14 +189,14 @@ test("a picture is kept, and follows the scene in its file", async ({ editor, pa
   await expect(editor.items.first().locator("img")).toHaveJSProperty("naturalWidth", 1);
   await editor.saved();
 
-  await page.getByRole("button", { name: "Scene", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay", exact: true }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
   const file = await (await download).path();
-  await page.getByRole("button", { name: "Scene", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay", exact: true }).click();
   await page.locator(".menu").getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("No scene yet")).toBeVisible();
+  await expect(page.getByText("No overlay yet")).toBeVisible();
 
   await page.locator("input[type=file]").setInputFiles(file);
   await expect(editor.items.first().locator("img")).toHaveJSProperty("naturalWidth", 1);
@@ -206,7 +206,7 @@ test("a picture is kept, and follows the scene in its file", async ({ editor, pa
     mimeType: "application/json",
     buffer: Buffer.from("{}"),
   });
-  await expect(page.getByRole("alert")).toContainText("This file is not a scene.");
+  await expect(page.getByRole("alert")).toContainText("This file is not an overlay.");
 });
 
 test("an element that fails or whose plugin is absent does not stop the others", async ({
