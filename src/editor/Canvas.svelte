@@ -566,7 +566,6 @@
     position: absolute;
     inset: 5px;
     border: 1.5px solid var(--select);
-    border-radius: 2px;
     background: #fff;
   }
   .spin {

@@ -76,7 +76,6 @@
   }
   h3 {
     font-size: 15px;
-    color: var(--text);
   }
   .cards {
     display: grid;
@@ -108,6 +107,7 @@
     gap: 2px;
     padding: 10px 12px;
     line-height: 1.3;
+    font-weight: 400;
   }
   .title {
     font-weight: 600;

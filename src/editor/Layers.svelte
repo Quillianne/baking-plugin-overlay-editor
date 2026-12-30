@@ -300,14 +300,15 @@
     position: relative;
     display: flex;
     align-items: center;
-    border-radius: 8px;
   }
   li:not(.empty):hover {
-    background: var(--raised);
+    background: var(--button-hover);
   }
   .selected,
   .selected:hover {
-    background: color-mix(in srgb, var(--accent) 25%, transparent) !important;
+    --soft: currentColor;
+    background: var(--chosen) !important;
+    color: var(--on-chosen);
   }
   .grouped {
     border-left: 3px solid var(--line);
@@ -328,7 +329,6 @@
     left: 0;
     right: 0;
     height: 4px;
-    border-radius: 2px;
     background: var(--accent);
     pointer-events: none;
   }
@@ -359,9 +359,8 @@
     display: grid;
     max-width: 260px;
     padding: 6px 10px;
-    border-radius: 8px;
-    background: var(--text);
-    color: var(--ground);
+    background: var(--chosen);
+    color: var(--on-chosen);
     box-shadow: 0 6px 16px #0005;
     pointer-events: none;
   }
@@ -431,7 +430,7 @@
   }
   .problem {
     display: flex;
-    color: var(--danger);
+    color: var(--bad);
   }
   /* They leave their place to the name until the line is pointed at. */
   @media (hover: hover) {

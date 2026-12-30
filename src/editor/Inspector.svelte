@@ -440,8 +440,7 @@
   }
   .notice {
     padding: 8px 10px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    background: var(--bad-ground);
     overflow-wrap: anywhere;
   }
 </style>

@@ -105,21 +105,21 @@
     transform: rotate(90deg);
   }
   /* A choice by hand stays: it must not be forgotten. */
-  .held {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  .held,
+  .held:hover:not(:disabled) {
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   .lacking {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 10px 12px;
-    border-radius: 8px;
-    background: var(--raised);
+    background: var(--warn-ground);
   }
   .lacking button {
     flex: none;
-    background: var(--surface);
+    background: var(--ground);
   }
   .panel {
     position: absolute;
@@ -131,29 +131,21 @@
     width: 360px;
     max-width: 90vw;
     padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    --button: var(--ground);
     background: var(--surface);
-    box-shadow: 0 8px 24px #0004;
+    box-shadow: 0 8px 24px #0006;
   }
   .modes {
     display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 10px;
-    background: var(--raised);
   }
   .modes button {
     flex: auto;
     justify-content: center;
     padding: 0 6px;
-    border-color: transparent;
-    background: none;
   }
   .modes button[aria-pressed="true"] {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   p {
     margin: 0;

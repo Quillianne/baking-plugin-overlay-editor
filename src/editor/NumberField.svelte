@@ -77,11 +77,10 @@
     min-width: 0;
     padding: 0 8px;
     border: 1px solid var(--line);
-    border-radius: 8px;
     background: var(--ground);
   }
   label:focus-within {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 1px;
   }
   .disabled {
@@ -93,7 +92,7 @@
   }
   label input:not([type="checkbox"]) {
     flex: 1;
-    min-height: 30px;
+    min-height: 28px;
     padding: 0;
     border: 0;
     outline: 0;

@@ -158,7 +158,7 @@
 
 {#if editor.loaded && !editor.scene && editor.scenes.length === 0}
   <div class="welcome">
-    <h2>{t("noScene")}</h2>
+    <h2 class="tall">{t("noScene")}</h2>
     <p class="soft">{t("noSceneHelp")}</p>
     <div class="row">
       <button class="main" onclick={newScene}>{t("newScene")}</button>
@@ -327,15 +327,15 @@
     max-width: 440px;
   }
   .problem {
-    color: var(--danger);
+    color: var(--bad);
   }
   .layout {
     display: grid;
-    grid: "header header header" 48px "left main right" minmax(0, 1fr) / var(--panel) minmax(0, 1fr) 272px;
+    grid: "header header header" 44px "left main right" minmax(0, 1fr) / var(--panel) minmax(0, 1fr) 272px;
     height: 100%;
   }
   .narrow {
-    grid: "header header" 48px "left main" minmax(0, 1fr) / var(--panel) minmax(0, 1fr);
+    grid: "header header" 44px "left main" minmax(0, 1fr) / var(--panel) minmax(0, 1fr);
   }
   header {
     grid-area: header;
@@ -343,13 +343,14 @@
     align-items: center;
     gap: 4px;
     padding: 0 12px;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
+    background: var(--side);
   }
   header select.scenes {
     width: auto;
     min-width: 0;
     max-width: 220px;
+    border: 0;
+    background-color: var(--surface);
     font-weight: 600;
   }
   .line {
@@ -377,15 +378,13 @@
     left: 0;
     display: grid;
     min-width: 160px;
-    padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    padding: 4px 0;
     background: var(--surface);
-    box-shadow: 0 8px 24px #0004;
+    box-shadow: 0 8px 24px #0006;
   }
   .list button {
     justify-content: flex-start;
-    padding: 0 10px;
+    padding: 0 14px;
   }
   aside {
     display: flex;
@@ -396,25 +395,22 @@
   .left {
     grid-area: left;
     position: relative;
-    border-right: 1px solid var(--line);
+    --button: var(--ground);
   }
   .right {
+    --button: var(--ground);
     grid-area: right;
-    border-left: 1px solid var(--line);
   }
   .tabs {
     display: flex;
-    gap: 4px;
-    padding: 8px 8px 0;
   }
   .tabs button {
     flex: 1;
-    color: var(--soft);
+    min-height: 34px;
   }
   .tabs button[aria-selected="true"] {
-    background: var(--raised);
-    color: var(--text);
-    font-weight: 600;
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   .scroll {
     flex: 1;
@@ -444,8 +440,8 @@
     color: var(--on-accent);
   }
   .bar button {
-    border-color: transparent;
-    background: #fff8;
+    background: var(--ink);
+    color: var(--paper);
   }
   footer {
     grid-row: 3;
@@ -455,8 +451,7 @@
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+    background: var(--side);
   }
   .zooms {
     display: flex;

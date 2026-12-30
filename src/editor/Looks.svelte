@@ -166,12 +166,14 @@
     box-shadow: inset 0 0 0 1px var(--soft);
   }
   button[aria-pressed="true"] {
-    box-shadow: inset 0 0 0 2px var(--accent);
+    --soft: currentColor;
+    box-shadow: inset 0 0 0 2px var(--chosen);
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   .picture {
     display: block;
     margin: 2px 2px 0;
-    border-radius: 6px 6px 0 0;
     background: #20242b;
     background-clip: content-box;
   }
@@ -194,7 +196,7 @@
     font-size: 12px;
   }
   .problem {
-    color: var(--danger);
+    color: var(--bad);
   }
   iframe {
     position: absolute;

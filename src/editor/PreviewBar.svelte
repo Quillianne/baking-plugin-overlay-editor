@@ -69,27 +69,21 @@
     gap: 6px;
   }
   .moments {
-    gap: 2px;
-    padding: 2px;
-    border-radius: 10px;
-    background: var(--raised);
+    gap: 0;
+    background: var(--button);
   }
   /* Everything stays on one line. */
   .choice {
     padding: 0 7px;
+    font-weight: 500;
   }
   .moments .choice {
-    min-height: 28px;
-    border-color: transparent;
     background: none;
-    color: var(--soft);
   }
   .choice[aria-pressed="true"],
   .moments .choice[aria-pressed="true"] {
-    border-color: transparent;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   @container (max-width: 1080px) {
     .play span {
@@ -100,7 +94,6 @@
     }
   }
   .moments .now {
-    border-color: var(--accent);
-    color: var(--text);
+    box-shadow: inset 0 -2px var(--accent-text);
   }
 </style>
