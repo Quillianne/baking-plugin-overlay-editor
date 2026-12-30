@@ -50,6 +50,7 @@ const stage = new Stage({
   call: (plugin, item, input) => baking.call(item, input, { for: plugin }),
   picture: pictures(baking),
   ...(preview && {
+    onMoment: (moment) => tell({ type: "moment", moment }),
     onStatus: (item, status) => tell({ type: "status", item, status }),
     onDefinition: (element, { version = 1, props = {} }) =>
       // Only plain data can be sent.
@@ -72,11 +73,22 @@ function followEditor(): void {
         stage.show(data.scene);
         break;
       case "source":
-        if (data.source !== "game") example.moment = data.source;
-        game.use(data.source === "game" ? real : example);
+        if (data.source === "game") {
+          game.use(real);
+          stage.mode = "real";
+        } else {
+          example.hold(data.source);
+          game.use(example);
+          stage.mode = "held";
+        }
         break;
       case "goal":
-        example.score();
+        example.playGoal(() => {
+          stage.mode = "held";
+          tell({ type: "played" });
+        });
+        game.use(example);
+        stage.mode = "running";
         break;
     }
   });

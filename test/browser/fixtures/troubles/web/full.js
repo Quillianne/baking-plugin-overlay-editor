@@ -27,6 +27,7 @@ export default {
     const size = line("size", `${ctx.size.width}x${ctx.size.height}`);
     const goals = line("goals", "0");
     const count = line("count", "none");
+    line("preview", String(ctx.preview));
     ctx.game.onEvent(({ type }) => {
       if (type === "goalScored") goals.textContent = String(Number(goals.textContent) + 1);
     });

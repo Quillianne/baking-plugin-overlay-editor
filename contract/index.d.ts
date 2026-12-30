@@ -182,7 +182,11 @@ export interface ElementContext<S extends Settings = Settings> {
   readonly size: Size;
   /** Language of the app, such as `fr`. */
   readonly language: string;
-  /** Shown in the editor, where the match may be an example. */
+  /**
+   * Shown in the editor, with an invented match held at one moment: the element
+   * can show examples of what only happens at times, such as a goal. It is
+   * mounted again when this changes.
+   */
   readonly preview: boolean;
   /** Address of the `web` folder of the plugin, ending with `/`. */
   readonly baseUrl: string;
