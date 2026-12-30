@@ -10,7 +10,7 @@
   const real = $derived(editor.source === "game" && !editor.playing);
   /** Shorter than elsewhere: they are side by side. */
   const short = (moment: Moment) =>
-    moment === "replay" ? t("replayShort") : moment === "ended" ? t("endedShort") : t(moment);
+    moment === "replay" ? t("replayShort") : moment === "ended" ? t("endedShort") : moment === "waiting" ? t("waitingShort") : t(moment);
 
   /** With the game, seeing it as someone else goes back to the example. */
   const see = (viewer: Viewer) => editor.watch(real ? editor.now.moment : editor.chosen.source, viewer);
@@ -51,9 +51,9 @@
       </button>
     {/each}
   </div>
-  <button class="play" title={t("tryGoalHelp")} aria-pressed={editor.playing} onclick={play}>
+  <button class="play" title={t("tryGoalHelp")} aria-label={editor.playing ? t("stop") : t("tryGoal")} aria-pressed={editor.playing} onclick={play}>
     <Icon name={editor.playing ? "stop" : "play"} />
-    {editor.playing ? t("stop") : t("tryGoal")}
+    <span>{editor.playing ? t("stop") : t("tryGoal")}</span>
   </button>
 </div>
 
@@ -73,6 +73,12 @@
     padding: 2px;
     border-radius: 10px;
     background: var(--raised);
+  }
+  /* Everything stays on one line. */
+  @container (max-width: 860px) {
+    .play span {
+      display: none;
+    }
   }
   .choice {
     padding: 0 7px;
