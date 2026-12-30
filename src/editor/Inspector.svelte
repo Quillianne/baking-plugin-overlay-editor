@@ -15,13 +15,14 @@
     type Viewer,
   } from "../shared/scene.ts";
   import { isShown, shared } from "../shared/settings.ts";
+  import { offerKey } from "../shared/variants.ts";
   import type { Editor } from "./editor.svelte.ts";
   import Field from "./Field.svelte";
   import { tidyAngle, type Side } from "./geometry.ts";
   import Icon, { type IconName } from "./Icon.svelte";
   import type { Direction } from "./items.ts";
   import { inLanguage, t } from "./language.ts";
-  import Looks from "./Looks.svelte";
+  import Looks, { type Look } from "./Looks.svelte";
   import NumberField from "./NumberField.svelte";
   import PictureField from "./PictureField.svelte";
 
@@ -40,10 +41,29 @@
   const alone = $derived(selected.length === 1);
   const frozen = $derived(editor.editable.size === 0);
   /** What can show the selected items, when they are all versions of one element. */
-  const looks = $derived(
+  const family = $derived(
     first && selected.every((i) => editor.originalOf(i) === editor.originalOf(first))
       ? editor.familyOf(first)
       : [],
+  );
+  const looks = $derived(
+    family.map((offer): Look => {
+      const { plugin, entry } = offer;
+      const key = offerKey(offer);
+      const { version, props } = (first && editor.savedAs(first, key)) ?? { version: 1, props: {} };
+      return {
+        title: inLanguage(entry.title),
+        note: offer.pluginName,
+        description: entry.description && inLanguage(entry.description),
+        plugin,
+        element: entry.id,
+        version,
+        props,
+        pressed: first !== undefined && key === editor.shownBy(first),
+        // Its settings are needed to choose it.
+        choose: editor.definitions[key] && (() => editor.wear(key)),
+      };
+    }),
   );
   const pluginOf = (key: string) => key.slice(0, key.indexOf("/"));
   /** The plugin of the chosen variant, when something else has to replace it. */
@@ -55,11 +75,28 @@
   const settings = $derived(shared(selected.map((i) => editor.definitionOf(i)?.settings ?? {})));
   const values = $derived(first ? editor.valuesOf(first) : {});
 
+  /** Whatever the element, the setting of this name is chosen with pictures. */
+  const theme = $derived(settings.theme?.type === "choice" && isShown(settings.theme, values) ? settings.theme : undefined);
+  const themes = $derived.by((): Look[] => {
+    const offer = first && editor.offerOf(first);
+    const saved = first && editor.savedAs(first, editor.shownBy(first));
+    if (!theme || !offer || !saved) return [];
+    return theme.options.map(({ value, label }) => ({
+      title: inLanguage(label),
+      plugin: offer.plugin,
+      element: offer.entry.id,
+      version: saved.version,
+      props: { ...saved.props, theme: value },
+      pressed: values.theme === value,
+      choose: () => editor.setProp("theme", value),
+    }));
+  });
+
   /** Settings under their titles, in the order of their first appearance. */
   const groups = $derived.by(() => {
     const found = new Map<string, [string, Setting][]>();
     for (const [name, setting] of Object.entries(settings)) {
-      if (!isShown(setting, values)) continue;
+      if (!isShown(setting, values) || (name === "theme" && themes.length > 1)) continue;
       const title = setting.group ? inLanguage(setting.group) : "";
       found.set(title, [...(found.get(title) ?? []), [name, setting]]);
     }
@@ -233,8 +270,18 @@
       <h3>{t("appearance")}</h3>
       {#if absent}<p class="soft">{t("appearanceGone", { plugin: absent })}</p>{/if}
       {#if looks.length > 1}
-        <Looks {editor} item={first} offers={looks} disabled={frozen} />
+        <p class="soft">{t("appearanceHelp")}</p>
+        <Looks {editor} item={first} {looks} label={t("appearance")} disabled={frozen} />
       {/if}
+    </section>
+  {/if}
+
+  {#if theme && themes.length > 1}
+    {const title = $derived(theme.label ? inLanguage(theme.label) : "theme")}
+    <section>
+      <h3>{title}</h3>
+      {#if theme.help}<p class="soft">{inLanguage(theme.help)}</p>{/if}
+      <Looks {editor} item={first} looks={themes} label={title} disabled={frozen} small />
     </section>
   {/if}
 

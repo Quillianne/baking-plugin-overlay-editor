@@ -96,4 +96,21 @@ test.describe("without the original", () => {
       variants: { "test.dial/dial": { version: 1, props: { unit: "mph" } } },
     });
   });
+
+  test("a theme is chosen from pictures of the element", async ({ editor, page }) => {
+    await editor.add("Round speed");
+    await editor.field("Ticks").fill("12");
+    const themes = page.getByRole("group", { name: "Theme" });
+    const preview = themes.frameLocator("iframe").locator(".item");
+    await expect(preview).toHaveText(["dial kmh 12", "dial kmh 12 bold", "dial kmh 12 round"]);
+    await expect(themes.getByRole("button", { name: "Plain" })).toHaveAttribute("aria-pressed", "true");
+    // Only the pictures, not a list as well.
+    await expect(page.locator("aside.right").getByRole("combobox", { name: "Theme" })).toHaveCount(0);
+
+    await themes.getByRole("button", { name: "Bold" }).click();
+    await expect(editor.items).toHaveText("dial kmh 12 bold");
+    await expect(themes.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Control+z");
+    await expect(editor.items).toHaveText("dial kmh 12");
+  });
 });

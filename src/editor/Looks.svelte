@@ -1,61 +1,78 @@
+<script module lang="ts">
+  /** One way to show an item. */
+  export interface Look {
+    title: string;
+    note?: string;
+    description?: string;
+    /** What draws it, as an item is saved. */
+    plugin: string;
+    element: string;
+    version: number;
+    props: Record<string, unknown>;
+    pressed: boolean;
+    /** Unknown until it can be chosen. */
+    choose?: () => void;
+  }
+</script>
+
 <script lang="ts">
   /**
-   * The versions of an element, each drawn as the selected item would be. One
+   * The ways to show an element, each drawn as the selected item would be. One
    * frame, the page that OBS opens, draws them all behind the buttons.
    */
   import type { FromFrame, ToFrame } from "../scene/preview.ts";
   import type { Item, Scene } from "../shared/scene.ts";
-  import { offerKey } from "../shared/variants.ts";
-  import type { Offer, Status } from "../stage/stage.ts";
+  import type { Status } from "../stage/stage.ts";
   import type { Editor } from "./editor.svelte.ts";
-  import { inLanguage, t } from "./language.ts";
+  import { t } from "./language.ts";
   import { previewAddress } from "./view.svelte.ts";
 
   interface Props {
     editor: Editor;
     item: Item;
-    offers: Offer[];
+    looks: Look[];
+    label: string;
     disabled: boolean;
+    /** With a short caption, and two side by side unless they are too wide to be seen. */
+    small?: boolean;
   }
-  const { editor, item, offers, disabled }: Props = $props();
+  const { editor, item, looks, label, disabled, small = false }: Props = $props();
 
   /** On screen, in pixels. */
-  const TALLEST = 120;
   const PAD = 8;
-  const CAPTION = 44;
   const GAP = 8;
+  const tallest = $derived(small ? 72 : 120);
+  const caption = $derived(small ? 28 : 44);
+  const columns = $derived(small && item.width < 4 * item.height ? 2 : 1);
 
   let width = $state(0);
   let frame = $state<HTMLIFrameElement>();
   let ready = $state(false);
   let statuses = $state.raw<Record<string, Status>>({});
 
-  const inside = $derived(Math.max(1, width - 2 * PAD));
-  const zoom = $derived(Math.min(1, inside / item.width, TALLEST / item.height));
+  /** From one button to the next. */
+  const step = $derived((width + GAP) / columns);
+  const inside = $derived(Math.max(1, step - GAP - 2 * PAD));
+  const zoom = $derived(Math.min(1, inside / item.width, tallest / item.height));
   const picture = $derived(item.height * zoom + 2 * PAD);
-  const pitch = $derived(picture + CAPTION + GAP);
+  const pitch = $derived(picture + caption + GAP);
 
-  const shown = $derived(editor.shownBy(item));
   const scene = $derived.by((): Scene => ({
     id: "looks",
     name: "",
     width: Math.max(1, Math.round(width / zoom)),
-    height: Math.max(1, Math.round((pitch * offers.length) / zoom)),
-    items: offers.map((offer, index) => {
-      const key = offerKey(offer);
-      const { version, props } = editor.savedAs(item, key) ?? { version: 1, props: {} };
-      return {
-        id: key,
-        plugin: offer.plugin,
-        element: offer.entry.id,
-        version,
-        props,
-        x: (width / zoom - item.width) / 2,
-        y: (index * pitch + PAD) / zoom,
-        width: item.width,
-        height: item.height,
-      };
-    }),
+    height: Math.max(1, Math.round((pitch * Math.ceil(looks.length / columns)) / zoom)),
+    items: looks.map(({ plugin, element, version, props }, index) => ({
+      id: String(index),
+      plugin,
+      element,
+      version,
+      props,
+      x: ((index % columns) * step + (step - GAP) / 2) / zoom - item.width / 2,
+      y: (Math.floor(index / columns) * pitch + PAD) / zoom,
+      width: item.width,
+      height: item.height,
+    })),
   }));
 
   const tell = (message: ToFrame) => frame?.contentWindow?.postMessage(message, location.origin);
@@ -87,24 +104,23 @@
   const source = $derived(sceneId === undefined ? undefined : previewAddress(editor.baking, sceneId));
 </script>
 
-<div class="looks" role="group" aria-label={t("appearance")} bind:clientWidth={width}>
-  {#each offers as offer (offerKey(offer))}
-    {const key = $derived(offerKey(offer))}
-    {const status = $derived(statuses[key])}
+<div class={["looks", small && "small"]} role="group" aria-label={label} style:grid-template-columns="repeat({columns}, 1fr)" bind:clientWidth={width}>
+  {#each looks as { title, note, description, pressed, choose }, index (index)}
+    {const status = $derived(statuses[index])}
     <button
       style:height="{pitch - GAP}px"
-      aria-pressed={key === shown}
-      disabled={disabled || (key !== shown && !editor.definitions[key])}
-      title={offer.entry.description && inLanguage(offer.entry.description)}
-      onclick={() => key !== shown && editor.wear(key)}
+      aria-pressed={pressed}
+      disabled={disabled || (!pressed && !choose)}
+      title={description}
+      onclick={() => !pressed && choose?.()}
     >
       <span class="picture" style:height="{picture}px"></span>
-      <span class="caption" style:height="{CAPTION}px">
-        <span class="title">{inLanguage(offer.entry.title)}</span>
+      <span class="caption" style:height="{caption}px">
+        <span class="title">{title}</span>
         {#if status?.is === "failed"}
           <span class="problem">{t("failed", { message: status.message })}</span>
-        {:else}
-          <span class="soft">{offer.pluginName}</span>
+        {:else if note}
+          <span class="soft">{note}</span>
         {/if}
       </span>
     </button>
@@ -113,7 +129,7 @@
     <iframe
       bind:this={frame}
       {src}
-      title={t("appearance")}
+      title={label}
       tabindex="-1"
       aria-hidden="true"
       style:width="{scene.width}px"
@@ -131,6 +147,10 @@
     display: grid;
     gap: 8px;
     overflow: hidden;
+  }
+  .small .caption {
+    padding: 0 8px;
+    font-size: 13px;
   }
   button {
     display: block;

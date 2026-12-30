@@ -18,7 +18,7 @@ overlays with the mouse, and show them in OBS or above the game.
   everything in them can be changed.
 - Several elements can be selected to change at once the settings they share.
 - Elements can have several appearances, made by any plugin. Changing keeps the place
-  and the settings they share.
+  and the settings they share. Themes are chosen from pictures too.
 - Elements are put in order, and in layers, by dragging their names in the list. The panel
   can be made wider to read them.
 - Layers hold several elements, to show, hide or lock them together, always or only
