@@ -10,6 +10,7 @@ import {
   elementKey,
   newId,
   shownItems,
+  type Freeplay,
   type Item,
   type Layer,
   type Now,
@@ -656,18 +657,24 @@ export class Editor {
     else if (this.source === "waiting" || this.source === "paused") this.watch("playing");
   }
 
-  /** Whether the scene has something made for the waiting screen, or for the break. */
-  covers(cover: Cover): boolean {
+  /** Whether the scene has something made for the waiting screen, the break or freeplay. */
+  covers(cover: Cover | "freeplay"): boolean {
     return this.shown.some(({ hidden, during }) => !hidden && during?.includes(cover));
   }
 
-  /** A layer for the elements of the waiting screen, or of the break. */
-  addCover(cover: Cover): void {
+  /** A layer for the elements of the waiting screen, of the break or of freeplay. */
+  addCover(cover: Cover | "freeplay"): void {
     // Only one, even when nothing was put in it yet.
     const made = this.scene?.layers?.find(({ during }) => during?.length === 1 && during[0] === cover);
     if (made) this.selectLayer(made.id);
     else this.addLayer({ name: t(cover), during: [cover] });
     this.watch(cover);
+  }
+
+  /** The preview goes there too, to show the effect. */
+  setFreeplay(freeplay: Freeplay): void {
+    this.change({ freeplay: freeplay === "own" ? undefined : freeplay });
+    this.watch("freeplay");
   }
 
   // What the frame that draws the scene says
