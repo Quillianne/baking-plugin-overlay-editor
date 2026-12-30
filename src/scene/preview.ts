@@ -10,10 +10,15 @@ export type PreviewSource = "game" | Moment;
 export type ToFrame =
   | { type: "show"; scene: Scene }
   | { type: "source"; source: PreviewSource }
+  /** Goes through a goal, its replay and the kick-off, then stays in play. */
   | { type: "goal" };
 
 export type FromFrame =
   | { type: "hello" }
+  /** The moment of the match that is shown. */
+  | { type: "moment"; moment: Moment }
+  /** The goal that the editor asked for is over. */
+  | { type: "played" }
   | { type: "status"; item: string; status: Status }
   | { type: "definition"; element: string; version: number; settings: Settings }
   | { type: "migrated"; item: string; element: string; version: number; props: Record<string, unknown> };

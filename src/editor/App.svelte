@@ -1,7 +1,5 @@
 <script lang="ts">
   import type { Baking } from "@bakingcore/sdk";
-  import type { PreviewSource } from "../scene/preview.ts";
-  import { moments } from "../shared/scene.ts";
   import Canvas from "./Canvas.svelte";
   import Dialog from "./Dialog.svelte";
   import { Editor } from "./editor.svelte.ts";
@@ -13,6 +11,7 @@
   import Layers from "./Layers.svelte";
   import Obs from "./Obs.svelte";
   import Palette from "./Palette.svelte";
+  import PreviewBar from "./PreviewBar.svelte";
   import { View } from "./view.svelte.ts";
 
   const { baking, scene: first }: { baking: Baking; scene?: string | undefined } = $props();
@@ -205,18 +204,7 @@
       {/if}
       <Canvas bind:this={canvas} {editor} {view} {renewed} />
       <footer>
-        <label class="row">
-          {#if !narrow}{t("preview")}{/if}
-          <select aria-label={t("preview")} value={editor.source} onchange={(event) => (editor.source = event.currentTarget.value as PreviewSource)}>
-            <option value="game">{t("followGame")}</option>
-            {#each moments as moment (moment)}
-              <option value={moment}>{t(moment)}</option>
-            {/each}
-          </select>
-        </label>
-        {#if editor.source !== "game"}
-          <button onclick={() => canvas?.tell({ type: "goal" })}>{t("tryGoal")}</button>
-        {/if}
+        <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal" })} />
         <span class="space"></span>
         {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
         {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
@@ -409,17 +397,12 @@
   footer {
     grid-row: 3;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
     border-top: 1px solid var(--line);
     background: var(--surface);
-  }
-  footer label {
-    min-width: 0;
-  }
-  footer select {
-    width: auto;
   }
   .space {
     flex: 1;

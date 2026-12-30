@@ -50,7 +50,8 @@
   let marquee = $state.raw<Box>();
   let panning = $state(false);
   let spacePressed = $state(false);
-  let over = $state(false);
+  /** The item under the mouse, which may be empty at this moment. */
+  let over = $state.raw<Item>();
 
   const scene = $derived(editor.scene);
   const sceneId = $derived(editor.scene?.id);
@@ -63,6 +64,7 @@
       // It says hello again when it loads again by itself.
       if (data.type === "hello") {
         ready = false;
+        editor.playing = false;
         queueMicrotask(() => (ready = true));
       } else {
         editor.heard(data);
@@ -79,7 +81,7 @@
     if (ready && scene) tell({ type: "show", scene });
   });
   $effect(() => {
-    if (ready) tell({ type: "source", source: editor.source });
+    if (ready) tell({ type: "source", source: editor.chosen.source });
   });
 
   const address = (id: string, _renewed: number) => previewAddress(editor.baking, id);
@@ -102,6 +104,9 @@
     editor.selected.length === 1
       ? (editor.selected[0] as Item)
       : (boundsOf(editor.selected) as Box | undefined),
+  );
+  const hovered = $derived(
+    over && !editor.selection.has(over.id) ? visible.find(({ id }) => id === over?.id) : undefined,
   );
   const turned = $derived(editor.selected.length === 1 ? (editor.selected[0]?.rotation ?? 0) : 0);
   const movable = $derived(editor.editable.size > 0);
@@ -382,7 +387,8 @@
   {@attach onwheel}
   style:cursor={panning ? "grabbing" : spacePressed ? "grab" : over ? "move" : "default"}
   onpointerdown={press}
-  onpointermove={(event) => (over = !event.buttons ? !!hit(view.toScene(point(event))) : over)}
+  onpointermove={(event) => (over = !event.buttons ? hit(view.toScene(point(event))) : over)}
+  onpointerleave={() => (over = undefined)}
 >
   {#if scene}
     <div
@@ -409,6 +415,7 @@
     </div>
 
     <svg aria-hidden="true">
+      {#if hovered}<polygon points={outline(hovered)} class="over" />{/if}
       {#each editor.selected as item (item.id)}
         <polygon points={outline(item)} class={[!editor.editable.has(item.id) && "locked"]} />
       {/each}
@@ -510,6 +517,10 @@
   }
   .locked {
     stroke-dasharray: 5 4;
+  }
+  .over {
+    stroke-width: 1;
+    opacity: 0.7;
   }
   .together {
     stroke-dasharray: 3 3;

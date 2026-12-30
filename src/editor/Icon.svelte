@@ -28,6 +28,8 @@
     clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2",
     copy: "M9 9h11v11H9zM5 15H4V4h11v1",
     trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+    play: "M7 5v14l11-7z",
+    stop: "M7 7h10v10H7z",
     reset: "M4 5v5h5M4.6 10a8 8 0 1 1-.4 4",
     warning: "M12 4 2.5 20h19zM12 10v4M12 17v.01",
     keyboard: "M3 6h18v12H3zM7 10v.01M11 10v.01M15 10v.01M8 14h8",

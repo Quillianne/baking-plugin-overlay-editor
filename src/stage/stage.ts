@@ -28,7 +28,7 @@ export interface StageOptions {
   root: HTMLElement;
   game: Game;
   language: string;
-  /** In the editor, items hidden by the moment are dimmed instead. */
+  /** In the editor. */
   preview: boolean;
   watch(plugin: string, item: string, listener: (value: unknown) => void): Stop;
   call(plugin: string, item: string, input: unknown): Promise<unknown>;
@@ -36,12 +36,19 @@ export interface StageOptions {
   picture(id: string): Promise<string>;
   /** Loads the module of an element. */
   load?(url: string): Promise<unknown>;
+  onMoment?(moment: Moment): void;
   onStatus?(item: string, status: Status): void;
   /** The settings of an element are known once its module is loaded. */
   onDefinition?(element: string, definition: ElementDefinition): void;
   /** Settings saved with an older version of an element were converted. */
   onMigrated?(item: string, element: string, version: number, props: Record<string, unknown>): void;
 }
+
+/**
+ * What the editor shows. Only a match that is held at one moment has examples of
+ * what could happen: with the others, elements show what really does.
+ */
+export type Mode = "held" | "running" | "real";
 
 export type Status =
   | { is: "loading" }
@@ -55,6 +62,8 @@ export class Stage {
   #offers = new Map<string, Offer>();
   #scene: Scene | undefined;
   #moment: Moment = "menu";
+  #told: Moment | undefined;
+  #mode: Mode = "real";
   /** What was last checked for each element that an item keeps without showing it. */
   readonly #checked = new Map<string, string>();
   readonly #stop: Stop;
@@ -66,7 +75,23 @@ export class Stage {
         this.#moment = moment;
         for (const view of this.#views.values()) view.place(moment);
       }
+      if (moment !== this.#told) {
+        this.#told = moment;
+        options.onMoment?.(moment);
+      }
     }, 10);
+  }
+
+  set mode(mode: Mode) {
+    if (mode === this.#mode) return;
+    const examples = (one: Mode) => one === "held";
+    const again = examples(mode) !== examples(this.#mode);
+    this.#mode = mode;
+    for (const view of this.#views.values()) {
+      view.mode = mode;
+      view.place(this.#moment);
+      if (again) view.restart();
+    }
   }
 
   /** What plugins offer at the moment. */
@@ -104,7 +129,7 @@ export class Stage {
     for (const [depth, item] of items.entries()) {
       let view = this.#views.get(item.id);
       if (!view) {
-        view = new View(this.options, item);
+        view = new View(this.options, item, this.#mode);
         this.#views.set(item.id, view);
         root.append(view.box);
       }
@@ -180,6 +205,7 @@ class View {
   constructor(
     private readonly options: StageOptions,
     item: Item,
+    public mode: Mode,
   ) {
     this.#item = item;
     this.box.className = "item";
@@ -198,6 +224,15 @@ class View {
     }
   }
 
+  /** Starts the element again, for what it was only told at the start. */
+  restart(): void {
+    this.#turn++;
+    this.#unmount();
+    if (this.#definition) void this.#apply();
+    // Its module is still coming.
+    else if (this.#offer) void this.#load();
+  }
+
   place(moment: Moment): void {
     const { style } = this.box;
     const { x, y, width, height, rotation = 0, opacity = 1, hidden, during } = this.#item;
@@ -205,7 +240,8 @@ class View {
     style.height = `${height}px`;
     style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg)`;
     const now = !during || during.includes(moment);
-    const dimmed = !now && this.options.preview;
+    // Dimmed rather than hidden, so that it can still be found and changed.
+    const dimmed = !now && this.options.preview && this.mode !== "running";
     style.opacity = String(dimmed ? opacity * 0.25 : now ? opacity : 0);
     style.visibility = hidden || (!now && !dimmed) ? "hidden" : "visible";
   }
@@ -360,7 +396,7 @@ class View {
         return mounted.size;
       },
       language: options.language,
-      preview: options.preview,
+      preview: options.preview && this.mode === "held",
       baseUrl: offer.baseUrl,
       signal,
       game: {

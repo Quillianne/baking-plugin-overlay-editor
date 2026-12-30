@@ -200,7 +200,7 @@ test("gives elements all that the contract promises", async ({ editor, page }) =
   await expect(element.locator("#props")).toHaveText("new goals");
   // Nobody publishes this value: the editor shows the example.
   await expect(element.locator("#count")).toHaveText("42");
-  await page.getByRole("button", { name: "Score a goal" }).click();
+  await page.getByRole("button", { name: "Play a goal" }).click();
   await expect(element.locator("#goals")).toHaveText("1");
   await editor.field("Width").fill("300");
   await expect(element.locator("#size")).toHaveText("300x100");

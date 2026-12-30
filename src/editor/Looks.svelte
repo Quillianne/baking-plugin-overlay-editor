@@ -76,8 +76,8 @@
     return () => window.removeEventListener("message", listen);
   });
   $effect(() => {
-    // Always the invented match, so that there is something to see.
-    if (ready) tell({ type: "source", source: "playing" });
+    // The moment of the invented match when elements have the most to show.
+    if (ready) tell({ type: "source", source: "goal" });
   });
   $effect(() => {
     if (ready && width > 0) tell({ type: "show", scene });

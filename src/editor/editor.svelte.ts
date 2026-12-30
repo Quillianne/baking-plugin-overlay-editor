@@ -11,6 +11,7 @@ import {
   shownItems,
   type Item,
   type Layer,
+  type Moment,
   type Scene,
   type SceneSummary,
 } from "../shared/scene.ts";
@@ -69,7 +70,12 @@ export class Editor {
   offers = $state.raw<Offer[]>([]);
   definitions = $state.raw<Record<string, Definition>>({});
   statuses = $state.raw<Record<string, Status>>({});
-  source = $state<PreviewSource>("playing");
+  /** A new object at each choice: the same moment again ends a goal being played. */
+  chosen = $state.raw<{ source: PreviewSource }>({ source: "playing" });
+  /** What the preview shows now, whatever was chosen. */
+  moment = $state<Moment>("playing");
+  /** The preview goes through a goal. */
+  playing = $state(false);
   saving = $state.raw<Saving>({ is: "saved" });
   canUndo = $state(false);
   canRedo = $state(false);
@@ -605,10 +611,28 @@ export class Editor {
     return boundsOf(this.selected);
   }
 
+  // The preview
+
+  get source(): PreviewSource {
+    return this.chosen.source;
+  }
+
+  /** Follows the game, or stays at one moment. */
+  watch(source: PreviewSource): void {
+    this.playing = false;
+    this.chosen = { source };
+  }
+
   // What the frame that draws the scene says
 
   heard(message: FromFrame): void {
     switch (message.type) {
+      case "moment":
+        this.moment = message.moment;
+        break;
+      case "played":
+        if (this.playing) this.watch("playing");
+        break;
       case "status":
         this.statuses = { ...this.statuses, [message.item]: message.status };
         break;
