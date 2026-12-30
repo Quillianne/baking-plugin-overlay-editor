@@ -75,7 +75,7 @@ box. Any framework can draw in it.
 | `call(item, input)` | Calls a function of a plugin, if it is open to scenes |
 | `baseUrl` | Address of the `web` folder of the plugin |
 | `language` | Language of the app |
-| `preview` | `true` in the editor |
+| `preview` | `true` in the editor while an invented match is held at one moment: show examples of what only happens at times, such as a goal. With the real game, it is `false` |
 | `signal` | Aborted when the element goes away, to stop timers and requests |
 
 What comes from `ctx` stops by itself when the element goes away.
