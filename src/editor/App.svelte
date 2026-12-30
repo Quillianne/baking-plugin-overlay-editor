@@ -15,6 +15,7 @@
   import Palette from "./Palette.svelte";
   import { readTemplate, type TemplateOffer } from "./templates.ts";
   import PreviewBar from "./PreviewBar.svelte";
+  import ScreenMenu from "./ScreenMenu.svelte";
   import { View } from "./view.svelte.ts";
 
   const { baking, scene: first }: { baking: Baking; scene?: string | undefined } = $props();
@@ -183,6 +184,7 @@
       <span class="state soft" role="status">
         {saving.is === "saving" ? t("saving") : saving.is === "saved" ? t("saved") : ""}
       </span>
+      <ScreenMenu {editor} {attempt} />
       <button class="main" onclick={() => (dialog = "obs")}>{t("addToObs")}</button>
     </header>
 
@@ -421,6 +423,7 @@
   }
   footer {
     grid-row: 3;
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

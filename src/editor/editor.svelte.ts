@@ -17,6 +17,7 @@ import {
   type SceneSummary,
   type Viewer,
 } from "../shared/scene.ts";
+import { NO_SCREEN, type Screen } from "../shared/screen.ts";
 import { complete } from "../shared/settings.ts";
 import {
   UNKNOWN,
@@ -83,6 +84,8 @@ export class Editor {
   now = $state.raw<Now>({ moment: "playing", viewer: "spectator" });
   /** The preview goes through a goal. */
   playing = $state(false);
+  /** What the scenes on stream show around the matches. */
+  screen = $state.raw<Screen>(NO_SCREEN);
   saving = $state.raw<Saving>({ is: "saved" });
   canUndo = $state(false);
   canRedo = $state(false);
@@ -121,6 +124,7 @@ export class Editor {
     baking.extensions<ElementEntry>(ELEMENTS, (offers) => (this.offers = offers));
     baking.extensions<TemplateEntry>(TEMPLATES, (offers) => (this.templates = offers));
     baking.watch<SceneSummary[]>(`${SCENES}/list`, (list) => void this.#listed(list));
+    baking.watch<Screen>(`${SCENES}/screen`, (screen) => (this.screen = screen));
   }
 
   // Scenes
