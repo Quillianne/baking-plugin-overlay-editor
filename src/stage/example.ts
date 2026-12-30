@@ -1,7 +1,7 @@
 /** An invented match, so that the editor has something to show without a game. */
 
 import type { EventKind, GameEvent, GameState, Match, Player, PlayerRef, Stop } from "@bakingcore/sdk";
-import type { Moment } from "../shared/scene.ts";
+import type { Moment, Viewer } from "../shared/scene.ts";
 import type { Game } from "./game.ts";
 
 const PHASES: Record<Exclude<Moment, "menu">, Match["phase"]> = {
@@ -59,10 +59,16 @@ export function exampleState(
   moment: Moment,
   seconds: number,
   [blue, orange]: readonly [number, number] = GOALS,
+  viewer: Viewer = "spectator",
 ): GameState {
   if (moment === "menu") return { connection: "connected", match: null };
-  const players = NAMES.map((_, index) => player(index, seconds));
-  const first = players[0] as Player;
+  const all = NAMES.map((_, index) => player(index, seconds));
+  const first = all[0] as Player;
+  // While someone plays, the game may hide the cars of all the others.
+  const players =
+    viewer === "spectator"
+      ? all
+      : all.map((one) => (one === first ? one : { ...one, car: { missing: "hidden" as const } }));
   const running = moment === "playing";
   const clock = moment === "ended" ? 0 : 204 - (running ? Math.floor(seconds) % 200 : 0);
   return {
@@ -74,8 +80,8 @@ export function exampleState(
       joinedInProgress: false,
       phase: PHASES[moment],
       paused: false,
-      perspective: "spectator",
-      localPlayer: null,
+      perspective: viewer,
+      localPlayer: viewer === "player" ? first.shortcut : null,
       arena: "Stadium_P",
       playlist: null,
       clock: { seconds: clock, overtime: false },
@@ -86,7 +92,7 @@ export function exampleState(
       players,
       ball: { speed: Math.round(60 + 40 * Math.sin(seconds * 1.3)), team: 0 },
       target: ref(first),
-      winner: moment === "ended" ? 0 : null,
+      winner: moment !== "ended" ? null : blue >= orange ? 0 : 1,
       savedReplay: null,
       replayPosition: null,
     },
@@ -100,6 +106,7 @@ const LASTS = { before: 1000, goal: 4000, replay: 5000, countdown: 3000 };
 
 export class ExampleGame implements Game {
   #moment: Moment = "playing";
+  #viewer: Viewer = "spectator";
   #goals: [number, number] = [...GOALS];
   #next: ReturnType<typeof setTimeout> | undefined;
   readonly #states = new Set<() => void>();
@@ -107,15 +114,16 @@ export class ExampleGame implements Game {
   readonly #start = performance.now();
 
   /** Stays at this moment, until something else is asked. */
-  hold(moment: Moment): void {
+  hold(moment: Moment, viewer: Viewer): void {
+    this.#viewer = viewer;
     clearTimeout(this.#next);
     this.#goals = [...GOALS];
     this.#enter(moment);
   }
 
   /** Goes through a goal as the game does, back to the match. */
-  playGoal(over: () => void): void {
-    this.hold("playing");
+  playGoal(viewer: Viewer, over: () => void): void {
+    this.hold("playing", viewer);
     const then = (delay: number, step: () => void) => {
       this.#next = setTimeout(step, delay);
     };
@@ -149,7 +157,7 @@ export class ExampleGame implements Game {
   }
 
   get state(): GameState {
-    return exampleState(this.#moment, (performance.now() - this.#start) / 1000, this.#goals);
+    return exampleState(this.#moment, (performance.now() - this.#start) / 1000, this.#goals, this.#viewer);
   }
 
   onState(listener: (state: GameState) => void, maxRate: number): Stop {

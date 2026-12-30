@@ -1,7 +1,17 @@
 <script lang="ts">
   /** What can be changed: the selected items or, without any, the scene. */
   import type { Setting } from "@bakingcore/overlay-elements";
-  import { moments, pictureId, type Item, type Moment } from "../shared/scene.ts";
+  import {
+    moments,
+    moves,
+    pictureId,
+    viewers,
+    type Item,
+    type Moment,
+    type Motion,
+    type Move,
+    type Viewer,
+  } from "../shared/scene.ts";
   import { isShown, shared } from "../shared/settings.ts";
   import type { Editor } from "./editor.svelte.ts";
   import Field from "./Field.svelte";
@@ -67,6 +77,7 @@
     return moments.filter((one) => (one === moment ? on : during.includes(one)));
   }
 
+  const USUAL: Motion = { in: "fade", out: "fade", duration: 400 };
   const BACKDROPS = ["dark", "light", "grid"] as const;
 </script>
 
@@ -77,10 +88,12 @@
 {/snippet}
 
 {#snippet visibility(
-  during: Moment[] | undefined,
+  { during, viewer, motion }: Pick<Item, "during" | "viewer" | "motion">,
   disabled: boolean,
-  onchange: (during: Moment[] | undefined) => void,
+  change: (next: Pick<Item, "during" | "viewer" | "motion">) => void,
 )}
+  {const onchange = (next: Moment[] | undefined) => change({ during: next })}
+  {const set = (next: Partial<Motion>) => change({ motion: { ...(motion ?? USUAL), ...next } })}
   <h3>{t("visible")}</h3>
   <select
     aria-label={t("visible")}
@@ -107,6 +120,44 @@
       {/each}
     </div>
   {/if}
+  <label class="field">
+    {t("seenAs")}
+    <select
+      aria-label={t("seenAs")}
+      {disabled}
+      value={viewer ?? "all"}
+      onchange={({ currentTarget: { value } }) =>
+        change({ viewer: value === "all" ? undefined : (value as Viewer) })}
+    >
+      <option value="all">{t("everyone")}</option>
+      {#each viewers as one (one)}<option value={one}>{t(one)}</option>{/each}
+    </select>
+  </label>
+  <h3>{t("motion")}</h3>
+  <p class="soft">{t("motionHelp")}</p>
+  <div class="pair">
+    {#each [["in", "motionIn"], ["out", "motionOut"]] as const as [way, label] (way)}
+      <label class="field">
+        {t(label)}
+        <select aria-label={t(label)} {disabled} value={motion?.[way] ?? "usual"} onchange={({ currentTarget: { value } }) =>
+          value === "usual" ? change({ motion: undefined }) : set({ [way]: value as Move })}
+        >
+          <option value="usual">{t("usual")}</option>
+          {#each moves as move (move)}<option value={move}>{t(`move_${move}`)}</option>{/each}
+        </select>
+      </label>
+    {/each}
+    {#if motion}
+      <div class="field">
+        <span>{t("duration")}</span>
+        <NumberField label={t("duration")} unit="ms" min={0} max={10000} value={motion.duration} {disabled} onchange={(duration) => set({ duration })} />
+      </div>
+      <div class="field">
+        <span>{t("delay")}</span>
+        <NumberField label={t("delay")} unit="ms" min={0} max={10000} value={motion.delay ?? 0} {disabled} onchange={(delay) => set({ delay })} />
+      </div>
+    {/if}
+  </div>
 {/snippet}
 
 {#if layer}
@@ -135,7 +186,7 @@
     </label>
   </section>
   <section>
-    {@render visibility(layer.during, false, (during) => editor.editLayer(layer.id, { during }))}
+    {@render visibility(layer, false, (change) => editor.editLayer(layer.id, change))}
   </section>
 {:else if first}
   <section>
@@ -231,7 +282,7 @@
   {/each}
 
   <section>
-    {@render visibility(first.during, frozen, (during) => place({ during }))}
+    {@render visibility(first, frozen, place)}
     {#if limiting}<p class="soft">{t("layerMoments", { name: limiting.name })}</p>{/if}
   </section>
 {:else if editor.scene}

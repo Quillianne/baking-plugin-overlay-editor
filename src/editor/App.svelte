@@ -224,7 +224,7 @@
       {/if}
       <Canvas bind:this={canvas} {editor} {view} {renewed} />
       <footer>
-        <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal" })} />
+        <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
         <span class="space"></span>
         {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
         {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}

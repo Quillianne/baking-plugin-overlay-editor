@@ -4,7 +4,7 @@
    * the page that OBS opens, in a frame that never receives the mouse.
    */
   import type { FromFrame, ToFrame } from "../scene/preview.ts";
-  import { pictureId, type Item } from "../shared/scene.ts";
+  import { isNow, pictureId, type Item } from "../shared/scene.ts";
   import type { Editor } from "./editor.svelte.ts";
   import {
     boundsOf,
@@ -81,7 +81,10 @@
     if (ready && scene) tell({ type: "show", scene });
   });
   $effect(() => {
-    if (ready) tell({ type: "source", source: editor.chosen.source });
+    if (ready) tell({ type: "source", ...editor.chosen });
+  });
+  $effect(() => {
+    if (ready) tell({ type: "select", items: [...editor.selection] });
   });
 
   const address = (id: string, _renewed: number) => previewAddress(editor.baking, id);
@@ -99,7 +102,12 @@
 
   // The mouse
 
-  const visible = $derived(editor.shown.filter((item) => !item.hidden));
+  /** What is for another moment would be in the way, unless it is being changed. */
+  const visible = $derived(
+    editor.shown.filter(
+      (item) => !item.hidden && (isNow(item, editor.now) || editor.selection.has(item.id)),
+    ),
+  );
   const box = $derived(
     editor.selected.length === 1
       ? (editor.selected[0] as Item)

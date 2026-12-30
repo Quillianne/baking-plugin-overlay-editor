@@ -9,6 +9,30 @@ export const PAGE = "scene";
 export const moments = ["menu", "countdown", "playing", "goal", "replay", "ended"] as const;
 export type Moment = (typeof moments)[number];
 
+/** From where the match is seen: someone who plays, or a camera. */
+export const viewers = ["spectator", "player"] as const;
+export type Viewer = (typeof viewers)[number];
+
+/** What decides which items are shown. */
+export interface Now {
+  moment: Moment;
+  viewer: Viewer;
+}
+
+/** Sides are those where it comes from, or goes to. */
+export const moves = ["none", "fade", "left", "right", "top", "bottom", "zoom", "wipe"] as const;
+export type Move = (typeof moves)[number];
+
+/** How an item comes and goes, when the moment or the viewer changes. */
+export interface Motion {
+  in: Move;
+  out: Move;
+  /** In milliseconds. */
+  duration: number;
+  /** Before it comes, so that several follow each other. */
+  delay?: number;
+}
+
 /** The settings of an element, and the version of it that they are for. */
 export interface Saved {
   version: number;
@@ -43,6 +67,10 @@ export interface Item extends Saved {
   layer?: string;
   /** When to show it. Always if absent. */
   during?: Moment[];
+  /** For whom to show it. For all if absent. */
+  viewer?: Viewer;
+  /** That of its layer if absent, or else a short fade. */
+  motion?: Motion;
 }
 
 /** Holds items that are shown, hidden and locked together. */
@@ -53,6 +81,10 @@ export interface Layer {
   locked?: boolean;
   /** When to show its items, among the moments of each one. Always if absent. */
   during?: Moment[];
+  /** For whom to show its items. For all if absent. */
+  viewer?: Viewer;
+  /** For those of its items that have none. */
+  motion?: Motion;
 }
 
 export interface Scene {
@@ -73,17 +105,28 @@ export function shownItems({ items, layers = [] }: Scene): Item[] {
   const byId = new Map(layers.map((layer) => [layer.id, layer]));
   return items.map((item) => {
     const layer = item.layer === undefined ? undefined : byId.get(item.layer);
-    if (!layer || !(layer.hidden || layer.locked || layer.during)) return item;
+    if (!layer) return item;
     const { during } = layer;
+    const viewer = item.viewer ?? layer.viewer;
+    const motion = item.motion ?? layer.motion;
+    if (!(layer.hidden || layer.locked || during || layer.viewer || layer.motion)) return item;
+    // Each is for someone else: never at the same time.
+    const never = layer.viewer !== undefined && viewer !== layer.viewer;
     const both = (item.during ?? during)?.filter((moment) => !during || during.includes(moment));
     return {
       ...item,
       ...((layer.hidden || item.hidden) && { hidden: true }),
       ...((layer.locked || item.locked) && { locked: true }),
-      ...(both && { during: both }),
+      ...((never || both) && { during: never ? [] : both }),
+      ...(viewer && { viewer }),
+      ...(motion && { motion }),
     };
   });
 }
+
+/** Whether an item is for this moment and this viewer. */
+export const isNow = ({ during, viewer }: Item, now: Now): boolean =>
+  (!during || during.includes(now.moment)) && (!viewer || viewer === now.viewer);
 
 export interface SceneSummary {
   id: string;

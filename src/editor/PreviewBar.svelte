@@ -1,6 +1,6 @@
 <script lang="ts">
   /** What the scene is shown with: the game, one moment, or a goal from start to end. */
-  import { moments, type Moment } from "../shared/scene.ts";
+  import { moments, viewers, type Moment, type Viewer } from "../shared/scene.ts";
   import type { Editor } from "./editor.svelte.ts";
   import Icon from "./Icon.svelte";
   import { t } from "./language.ts";
@@ -11,6 +11,9 @@
   /** Shorter than elsewhere: they are side by side. */
   const short = (moment: Moment) =>
     moment === "replay" ? t("replayShort") : moment === "ended" ? t("endedShort") : t(moment);
+
+  /** With the game, seeing it as someone else goes back to the example. */
+  const see = (viewer: Viewer) => editor.watch(real ? editor.now.moment : editor.chosen.source, viewer);
 
   function play() {
     if (editor.playing) return editor.watch("playing");
@@ -23,12 +26,24 @@
   <button class="choice game" aria-pressed={real} title={t("followGameHelp")} onclick={() => editor.watch("game")}>
     {t("followGame")}
   </button>
-  <div class="moments">
+  <div class="moments" role="group" aria-label={t("seenAs")}>
+    {#each viewers as viewer (viewer)}
+      <button
+        class={["choice", real && editor.now.viewer === viewer && "now"]}
+        aria-pressed={!real && editor.now.viewer === viewer}
+        title={t("seenAs")}
+        onclick={() => see(viewer)}
+      >
+        {t(viewer)}
+      </button>
+    {/each}
+  </div>
+  <div class="moments" role="group" aria-label={t("moment")}>
     {#each moments as moment (moment)}
       <!-- With the game, it only tells where the match is. -->
       <button
-        class={["choice", real && editor.moment === moment && "now"]}
-        aria-pressed={!real && editor.moment === moment}
+        class={["choice", real && editor.now.moment === moment && "now"]}
+        aria-pressed={!real && editor.now.moment === moment}
         title={t(moment)}
         onclick={() => editor.watch(moment)}
       >

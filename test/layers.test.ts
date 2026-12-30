@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import * as layers from "../src/editor/layers.ts";
-import { shownItems, type Item, type Layer, type Scene } from "../src/shared/scene.ts";
+import { isNow, shownItems, type Item, type Layer, type Scene } from "../src/shared/scene.ts";
 
 const item = (id: string, layer?: string, more: Partial<Item> = {}): Item => ({
   id, plugin: "p.q", element: "e", version: 1, x: 0, y: 0, width: 10, height: 10, props: {},
@@ -93,4 +93,25 @@ test("what is added joins the items of its layer", () => {
   const next = layers.gather(added);
   expect(read(next)).toBe("a X(b c f) d Y(e) g");
   expect(next.items.at(-1)).not.toHaveProperty("layer");
+});
+
+test("an item is for the viewer of its layer, and moves like it", () => {
+  const motion = { in: "left", out: "fade", duration: 300 } as const;
+  const own = { ...motion, in: "zoom" } as const;
+  const shown = shownItems(
+    scene(
+      [
+        item("a", "x"),
+        item("b", "x", { viewer: "player", motion: own }),
+        item("c", "x", { viewer: "spectator" }),
+      ],
+      [{ id: "x", name: "X", viewer: "player", motion }],
+    ),
+  );
+  const seen = (viewer: "player" | "spectator") =>
+    shown.filter((one) => isNow(one, { moment: "goal", viewer })).map(({ id }) => id);
+  expect(seen("player")).toEqual(["a", "b"]);
+  // Nobody is both.
+  expect(seen("spectator")).toEqual([]);
+  expect(shown.map((one) => one.motion?.in)).toEqual(["left", "zoom", "left"]);
 });

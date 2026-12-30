@@ -77,7 +77,7 @@
   });
   $effect(() => {
     // The moment of the invented match when elements have the most to show.
-    if (ready) tell({ type: "source", source: "goal" });
+    if (ready) tell({ type: "source", source: "goal", viewer: "spectator" });
   });
   $effect(() => {
     if (ready && width > 0) tell({ type: "show", scene });

@@ -12,9 +12,10 @@ import {
   shownItems,
   type Item,
   type Layer,
-  type Moment,
+  type Now,
   type Scene,
   type SceneSummary,
+  type Viewer,
 } from "../shared/scene.ts";
 import { complete } from "../shared/settings.ts";
 import {
@@ -74,9 +75,12 @@ export class Editor {
   definitions = $state.raw<Record<string, Definition>>({});
   statuses = $state.raw<Record<string, Status>>({});
   /** A new object at each choice: the same moment again ends a goal being played. */
-  chosen = $state.raw<{ source: PreviewSource }>({ source: "playing" });
+  chosen = $state.raw<{ source: PreviewSource; viewer: Viewer }>({
+    source: "playing",
+    viewer: "spectator",
+  });
   /** What the preview shows now, whatever was chosen. */
-  moment = $state<Moment>("playing");
+  now = $state.raw<Now>({ moment: "playing", viewer: "spectator" });
   /** The preview goes through a goal. */
   playing = $state(false);
   saving = $state.raw<Saving>({ is: "saved" });
@@ -630,17 +634,17 @@ export class Editor {
   }
 
   /** Follows the game, or stays at one moment. */
-  watch(source: PreviewSource): void {
+  watch(source: PreviewSource, viewer = this.chosen.viewer): void {
     this.playing = false;
-    this.chosen = { source };
+    this.chosen = { source, viewer };
   }
 
   // What the frame that draws the scene says
 
   heard(message: FromFrame): void {
     switch (message.type) {
-      case "moment":
-        this.moment = message.moment;
+      case "now":
+        this.now = message.now;
         break;
       case "played":
         if (this.playing) this.watch("playing");
