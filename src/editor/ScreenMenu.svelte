@@ -22,7 +22,7 @@
   let root: HTMLElement;
 
   const { mode, until } = $derived(editor.screen);
-  const name = (one: Mode) => (one === "waiting" ? t("waitingShort") : t(one));
+  const name = (one: Mode) => (one === "waiting" ? t("waitingShort") : one === "paused" ? t("pausedShort") : t(one));
   const time = $derived(
     until !== null && new Date(until).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }),
   );

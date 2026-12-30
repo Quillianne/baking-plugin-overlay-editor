@@ -19,14 +19,22 @@
   import ScreenMenu from "./ScreenMenu.svelte";
   import { View } from "./view.svelte.ts";
 
-  const { baking, scene: first }: { baking: Baking; scene?: string | undefined } = $props();
+  interface Props {
+    baking: Baking;
+    /** Opened at the start, rather than the last one. */
+    scene?: string | undefined;
+    /** Asks at the start what to make a new scene from. */
+    create?: boolean;
+  }
+  const { baking, scene: first, create = false }: Props = $props();
   // Neither changes: when the connection is lost, the whole page loads again.
   // svelte-ignore state_referenced_locally
   const editor = new Editor(baking, { first });
   const view = new View();
 
   let canvas = $state<Canvas>();
-  let dialog = $state<"new" | "obs" | "delete" | "shortcuts">();
+  // svelte-ignore state_referenced_locally
+  let dialog = $state<"new" | "obs" | "delete" | "shortcuts" | undefined>(create ? "new" : undefined);
   let menu = $state(false);
   let renewed = $state(0);
   let problem = $state("");
@@ -301,7 +309,7 @@
   {/if}
 {/if}
 
-{#if dialog === "new"}
+{#if editor.loaded && dialog === "new"}
   <NewScene {editor} onclose={() => (dialog = undefined)} onchoose={start} />
 {/if}
 

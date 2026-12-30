@@ -9,8 +9,8 @@
 
   const real = $derived(editor.source === "game" && !editor.playing);
   /** Shorter than elsewhere: they are side by side. */
-  const short = (moment: Moment) =>
-    moment === "replay" ? t("replayShort") : moment === "ended" ? t("endedShort") : moment === "waiting" ? t("waitingShort") : t(moment);
+  const shorts = { replay: "replayShort", ended: "endedShort", waiting: "waitingShort", paused: "pausedShort" } as const;
+  const short = (moment: Moment) => t(moment in shorts ? shorts[moment as keyof typeof shorts] : moment);
 
   /** With the game, seeing it as someone else goes back to the example. */
   const see = (viewer: Viewer) => editor.watch(real ? editor.now.moment : editor.chosen.source, viewer);

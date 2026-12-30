@@ -10,8 +10,8 @@ document.documentElement.lang = language;
 const target = document.body;
 const baking = await connect();
 /**
- * Holds `edit` when the user chose a scene in the app, or `inGame` in the window
- * above the game.
+ * Holds `edit` when the user chose a scene in the app, `create` when they want a new
+ * one, or `inGame` in the window above the game.
  */
 const query = new URLSearchParams(location.search);
 if (query.has("inGame")) {
@@ -21,5 +21,11 @@ if (query.has("inGame")) {
   else mount(NoScene, { target });
 } else {
   const scene = query.has("edit") ? (query.get("variant") ?? undefined) : undefined;
-  mount(App, { target, props: { baking, scene } });
+  const create = query.has("create");
+  if (create) {
+    // Only once: the page loads again by itself when the connection was lost.
+    query.delete("create");
+    history.replaceState(null, "", `?${query}${location.hash}`);
+  }
+  mount(App, { target, props: { baking, scene, create } });
 }

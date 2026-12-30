@@ -168,7 +168,7 @@ each option, next to the appearances.
 
 ## Offer a complete overlay
 
-A plugin can also offer whole scenes. Users find them under **New scene**, and get a
+A plugin can also offer whole scenes. Users find them under **New overlay**, and get a
 copy that they change like any other. Build the scene in the editor, use **Export**,
 then put the file in the `web` folder:
 
