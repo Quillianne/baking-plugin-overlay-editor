@@ -17,7 +17,7 @@ import {
   type SceneSummary,
   type Viewer,
 } from "../shared/scene.ts";
-import { NO_SCREEN, type Screen } from "../shared/screen.ts";
+import { NO_SCREEN, type Cover, type Mode, type Screen } from "../shared/screen.ts";
 import { complete } from "../shared/settings.ts";
 import {
   UNKNOWN,
@@ -528,13 +528,14 @@ export class Editor {
 
   // Layers
 
-  addLayer(): string | undefined {
+  /** With a usual name, unless one is given. */
+  addLayer(change: Partial<Layer> = {}): string | undefined {
     if (!this.scene) return undefined;
     const names = new Set(this.scene.layers?.map(({ name }) => name));
     let n = names.size + 1;
     while (names.has(t("layerName", { n }))) n++;
     const { scene, id } = layers.addLayer(this.scene, t("layerName", { n }));
-    this.change(scene);
+    this.change(layers.editLayer(scene, id, change));
     this.selectLayer(id);
     return id;
   }
@@ -641,6 +642,27 @@ export class Editor {
   watch(source: PreviewSource, viewer = this.chosen.viewer): void {
     this.playing = false;
     this.chosen = { source, viewer };
+  }
+
+  /** Changes the scenes on stream. The preview goes there too, to show the effect. */
+  async show(mode: Mode): Promise<void> {
+    await this.baking.call(`${SCENES}/chooseScreen`, { screen: mode });
+    if (mode === "waiting" || mode === "paused") this.watch(mode);
+    else if (this.source === "waiting" || this.source === "paused") this.watch("playing");
+  }
+
+  /** Whether the scene has something made for the waiting screen, or for the break. */
+  covers(cover: Cover): boolean {
+    return this.shown.some(({ hidden, during }) => !hidden && during?.includes(cover));
+  }
+
+  /** A layer for the elements of the waiting screen, or of the break. */
+  addCover(cover: Cover): void {
+    // Only one, even when nothing was put in it yet.
+    const made = this.scene?.layers?.find(({ during }) => during?.length === 1 && during[0] === cover);
+    if (made) this.selectLayer(made.id);
+    else this.addLayer({ name: t(cover), during: [cover] });
+    this.watch(cover);
   }
 
   // What the frame that draws the scene says
