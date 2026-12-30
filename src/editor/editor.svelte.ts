@@ -149,7 +149,7 @@ export class Editor {
         : undefined;
       await this.open(list.some(({ id }) => id === last) ? (last as string) : list[0].id);
     }
-    if (current && current.revision > this.#revision && !this.#work && !this.#dirty) {
+    if (current && current.revision > this.#revision && !this.#work && !this.#dirty && !this.#before) {
       await this.reload();
     }
   }
@@ -319,8 +319,13 @@ export class Editor {
 
   // Saving
 
+  /** The scene without the drag in progress, which can still be cancelled. */
+  get #settled(): Scene | undefined {
+    return this.#before ?? this.scene;
+  }
+
   get #dirty(): boolean {
-    return this.scene !== this.#savedScene;
+    return this.#settled !== this.#savedScene;
   }
 
   #saveSoon(): void {
@@ -349,7 +354,7 @@ export class Editor {
   }
 
   async #save(base: number | undefined): Promise<void> {
-    const { scene } = this;
+    const scene = this.#settled;
     if (!scene) return;
     try {
       const { revision } = await this.baking.call<{ revision: number }>(`${SCENES}/save`, {
