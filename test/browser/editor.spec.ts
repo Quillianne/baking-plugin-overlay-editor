@@ -69,6 +69,22 @@ test("moves, snaps, resizes and turns with the mouse", async ({ editor, page }) 
   expect((await editor.item()).width).toBe(larger.width);
 });
 
+test("saves nothing of a move before it ends", async ({ editor, page }) => {
+  await editor.add("Shape");
+  const start = await editor.at(960, 540);
+  const end = await editor.at(1100, 700);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  // The new shape is saved during the move, but stays where it was.
+  const { x, y } = await editor.item();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(editor.field("X")).toHaveValue(String(x));
+  await expect(editor.field("Y")).toHaveValue(String(y));
+  expect(await editor.item()).toMatchObject({ x, y });
+});
+
 test("selects several items, groups and aligns them", async ({ editor, page }) => {
   await editor.add("Shape");
   await editor.drag([800, 540], [200, 140]);
