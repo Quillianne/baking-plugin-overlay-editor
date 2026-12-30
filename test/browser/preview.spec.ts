@@ -87,3 +87,19 @@ test("shows what is for a player or a spectator, with its animation", async ({ e
   await expect(bar.locator("[aria-pressed=true]").nth(1)).toHaveText("Replay");
   await expect(full).toBeHidden();
 });
+
+test("keeps the preview on one line in a small window", async ({ editor, page }) => {
+  await editor.add("Full");
+  await page.setViewportSize({ width: 900, height: 600 });
+  const bar = page.getByRole("group", { name: "Preview" });
+  const moment = bar.getByRole("combobox", { name: "Moment" });
+  await expect(moment).toHaveValue("playing");
+  await moment.selectOption("End");
+  await expect(moment).toHaveValue("ended");
+  expect((await page.locator("footer").boundingBox())?.height).toBeLessThan(50);
+
+  await bar.getByRole("button", { name: "Real game" }).click();
+  await expect(moment).toHaveValue("");
+  await moment.selectOption("Goal");
+  await expect(bar.getByRole("button", { name: "Real game" })).toHaveAttribute("aria-pressed", "false");
+});

@@ -8,6 +8,7 @@
   import Icon from "./Icon.svelte";
   import Inspector from "./Inspector.svelte";
   import { shortcut } from "./keys.ts";
+  import type { Scene } from "../shared/scene.ts";
   import { inLanguage, t } from "./language.ts";
   import Layers from "./Layers.svelte";
   import NewScene from "./NewScene.svelte";
@@ -42,6 +43,7 @@
   /** On a narrow page, one column holds everything that is around the scene. */
   let width = $state(window.innerWidth);
   const narrow = $derived(width < 900);
+  let footer = $state(Infinity);
   const PANEL = { min: 200, usual: 240, max: 520 };
   let panel = $state(PANEL.usual);
   void editor.baking.storage.get<number>("editor/panel").then((saved) => {
@@ -154,11 +156,20 @@
   <button class="quiet" title={label} aria-label={label} {disabled} onclick={action}><Icon name={icon} /></button>
 {/snippet}
 
+{#snippet zooms(scene: Scene)}
+  <div class="zooms">
+    {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
+    <span class="zoom">{Math.round(view.zoom * 100)} %</span>
+    {@render button("plus", t("zoomIn"), () => view.zoomBy(1.25))}
+    {@render button("fit", `${t("fit")} (${ctrl}+0)`, () => view.fit(scene))}
+  </div>
+{/snippet}
+
 <input bind:this={picker} type="file" accept=".json,application/json" hidden onchange={importFile} />
 
 {#if editor.loaded && !editor.scene && editor.scenes.length === 0}
   <div class="welcome">
-    <h2>{t("noScene")}</h2>
+    <h2 class="tall">{t("noScene")}</h2>
     <p class="soft">{t("noSceneHelp")}</p>
     <div class="row">
       <button class="main" onclick={newScene}>{t("newScene")}</button>
@@ -198,6 +209,11 @@
       <span class="line"></span>
       {@render button("undo", `${t("undo")} (${ctrl}+Z)`, () => editor.undo(), !editor.canUndo)}
       {@render button("redo", `${t("redo")} (${ctrl}+${t("shift")}+Z)`, () => editor.redo(), !editor.canRedo)}
+      {#if !narrow}
+        <span class="line"></span>
+        {@render zooms(scene)}
+        {@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}
+      {/if}
       <span class="state soft" role="status">
         {saving.is === "saving" ? t("saving") : saving.is === "saved" ? t("saved") : ""}
       </span>
@@ -250,15 +266,9 @@
         </div>
       {/if}
       <Canvas bind:this={canvas} {editor} {view} {renewed} />
-      <footer>
-        <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
-        <div class="zooms">
-          {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
-          {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
-          <span class="zoom">{Math.round(view.zoom * 100)} %</span>
-          {@render button("plus", t("zoomIn"), () => view.zoomBy(1.25))}
-          {@render button("fit", `${t("fit")} (${ctrl}+0)`, () => view.fit(scene))}
-        </div>
+      <footer bind:clientWidth={footer}>
+        <PreviewBar {editor} short={footer < 700} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
+        {#if narrow}{@render zooms(scene)}{/if}
       </footer>
     </main>
 
@@ -327,15 +337,15 @@
     max-width: 440px;
   }
   .problem {
-    color: var(--danger);
+    color: var(--bad);
   }
   .layout {
     display: grid;
-    grid: "header header header" 48px "left main right" minmax(0, 1fr) / var(--panel) minmax(0, 1fr) 272px;
+    grid: "header header header" 44px "left main right" minmax(0, 1fr) / var(--panel) minmax(0, 1fr) 272px;
     height: 100%;
   }
   .narrow {
-    grid: "header header" 48px "left main" minmax(0, 1fr) / var(--panel) minmax(0, 1fr);
+    grid: "header header" 44px "left main" minmax(0, 1fr) / var(--panel) minmax(0, 1fr);
   }
   header {
     grid-area: header;
@@ -343,13 +353,14 @@
     align-items: center;
     gap: 4px;
     padding: 0 12px;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
+    background: var(--side);
   }
   header select.scenes {
     width: auto;
     min-width: 0;
     max-width: 220px;
+    border: 0;
+    background-color: var(--surface);
     font-weight: 600;
   }
   .line {
@@ -377,15 +388,13 @@
     left: 0;
     display: grid;
     min-width: 160px;
-    padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    padding: 4px 0;
     background: var(--surface);
-    box-shadow: 0 8px 24px #0004;
+    box-shadow: 0 8px 24px #0006;
   }
   .list button {
     justify-content: flex-start;
-    padding: 0 10px;
+    padding: 0 14px;
   }
   aside {
     display: flex;
@@ -396,25 +405,22 @@
   .left {
     grid-area: left;
     position: relative;
-    border-right: 1px solid var(--line);
+    --button: var(--ground);
   }
   .right {
+    --button: var(--ground);
     grid-area: right;
-    border-left: 1px solid var(--line);
   }
   .tabs {
     display: flex;
-    gap: 4px;
-    padding: 8px 8px 0;
   }
   .tabs button {
     flex: 1;
-    color: var(--soft);
+    min-height: 34px;
   }
   .tabs button[aria-selected="true"] {
-    background: var(--raised);
-    color: var(--text);
-    font-weight: 600;
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   .scroll {
     flex: 1;
@@ -444,8 +450,8 @@
     color: var(--on-accent);
   }
   .bar button {
-    border-color: transparent;
-    background: #fff8;
+    background: var(--ink);
+    color: var(--paper);
   }
   footer {
     grid-row: 3;
@@ -455,12 +461,14 @@
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+    background: var(--side);
   }
   .zooms {
     display: flex;
+    flex: none;
     align-items: center;
+  }
+  footer .zooms {
     margin-left: auto;
   }
   .zoom {

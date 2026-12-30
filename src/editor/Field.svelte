@@ -135,10 +135,9 @@
   input[type="color"] {
     flex: none;
     width: 36px;
-    height: 32px;
+    height: 30px;
     padding: 2px;
     border: 1px solid var(--line);
-    border-radius: 8px;
     background: var(--ground);
     cursor: pointer;
   }

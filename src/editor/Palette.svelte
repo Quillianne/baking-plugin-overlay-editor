@@ -165,13 +165,14 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-    gap: 8px;
+    gap: 4px;
     margin-top: 4px;
   }
   .cards button {
     flex-direction: column;
     min-width: 0;
-    padding: 12px 6px;
+    padding: 10px 6px;
+    font-weight: 500;
     white-space: normal;
     touch-action: none;
   }
@@ -181,7 +182,7 @@
     height: 28px;
   }
   .initial {
-    font: 600 24px/28px "Barlow Condensed", system-ui, sans-serif;
+    font: 400 20px/28px var(--title);
     color: var(--soft);
   }
   .title {
@@ -195,7 +196,6 @@
     transform: translate(-50%, -50%);
     pointer-events: none;
     border: 1.5px dashed var(--select);
-    border-radius: 4px;
     background: color-mix(in srgb, var(--select) 20%, transparent);
   }
 </style>

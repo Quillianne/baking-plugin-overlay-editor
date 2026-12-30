@@ -81,7 +81,6 @@
     width: 5px;
     height: 32px;
     border: 1px solid var(--soft);
-    border-radius: 3px;
     background: var(--surface);
   }
   .edge::before {

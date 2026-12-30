@@ -22,9 +22,7 @@
     max-width: calc(100vw - 32px);
     padding: 8px 8px 8px 16px;
     transform: translateX(-50%);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
+    background: var(--ground);
     box-shadow: 0 8px 24px #0006;
   }
   .above {

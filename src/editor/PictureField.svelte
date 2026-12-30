@@ -59,11 +59,10 @@
     width: 48px;
     height: 32px;
     object-fit: contain;
-    border-radius: 6px;
     background: #808080;
   }
   .problem {
     margin-top: 4px;
-    color: var(--danger);
+    color: var(--bad);
   }
 </style>

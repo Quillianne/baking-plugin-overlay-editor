@@ -5,12 +5,18 @@
   import Icon from "./Icon.svelte";
   import { t } from "./language.ts";
 
-  const { editor, ongoal }: { editor: Editor; ongoal: () => void } = $props();
+  interface Props {
+    editor: Editor;
+    /** Without the place for each moment: they are in a list. */
+    short: boolean;
+    ongoal: () => void;
+  }
+  const { editor, short, ongoal }: Props = $props();
 
   const real = $derived(editor.source === "game" && !editor.playing);
   /** Shorter than elsewhere: they are side by side. */
   const shorts = { replay: "replayShort", ended: "endedShort", waiting: "waitingShort", paused: "pausedShort" } as const;
-  const short = (moment: Moment) => t(moment in shorts ? shorts[moment as keyof typeof shorts] : moment);
+  const nameOf = (moment: Moment) => t(moment in shorts ? shorts[moment as keyof typeof shorts] : moment);
 
   /** With the game, seeing it as someone else goes back to the example. */
   const see = (viewer: Viewer) => editor.watch(real ? editor.now.moment : editor.chosen.source, viewer);
@@ -38,19 +44,31 @@
       </button>
     {/each}
   </div>
-  <div class="moments" role="group" aria-label={t("moment")}>
-    {#each moments as moment (moment)}
+  {#if short}
+    <select
+      aria-label={t("moment")}
+      value={real ? "" : editor.now.moment}
+      onchange={(event) => editor.watch(event.currentTarget.value as Moment)}
+    >
       <!-- With the game, it only tells where the match is. -->
-      <button
-        class={["choice", real && editor.now.moment === moment && "now"]}
-        aria-pressed={!real && editor.now.moment === moment}
-        title={t(moment)}
-        onclick={() => editor.watch(moment)}
-      >
-        {short(moment)}
-      </button>
-    {/each}
-  </div>
+      {#if real}<option value="" hidden>{nameOf(editor.now.moment)}</option>{/if}
+      {#each moments as moment (moment)}<option value={moment}>{nameOf(moment)}</option>{/each}
+    </select>
+  {:else}
+    <div class="moments" role="group" aria-label={t("moment")}>
+      {#each moments as moment (moment)}
+        <!-- With the game, it only tells where the match is. -->
+        <button
+          class={["choice", real && editor.now.moment === moment && "now"]}
+          aria-pressed={!real && editor.now.moment === moment}
+          title={t(moment)}
+          onclick={() => editor.watch(moment)}
+        >
+          {nameOf(moment)}
+        </button>
+      {/each}
+    </div>
+  {/if}
   <button class="play" title={t("tryGoalHelp")} aria-label={editor.playing ? t("stop") : t("tryGoal")} aria-pressed={editor.playing} onclick={play}>
     <Icon name={editor.playing ? "stop" : "play"} />
     <span>{editor.playing ? t("stop") : t("tryGoal")}</span>
@@ -69,38 +87,38 @@
     gap: 6px;
   }
   .moments {
-    gap: 2px;
-    padding: 2px;
-    border-radius: 10px;
-    background: var(--raised);
+    gap: 0;
+    background: var(--button);
   }
   /* Everything stays on one line. */
   .choice {
     padding: 0 7px;
+    font-weight: 500;
   }
   .moments .choice {
-    min-height: 28px;
-    border-color: transparent;
     background: none;
-    color: var(--soft);
   }
   .choice[aria-pressed="true"],
   .moments .choice[aria-pressed="true"] {
-    border-color: transparent;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
+    background: var(--chosen);
+    color: var(--on-chosen);
+  }
+  select {
+    width: auto;
+    border: 0;
+    background-color: var(--button);
+    font-size: 13px;
+    font-weight: 500;
   }
   @container (max-width: 1080px) {
     .play span {
       display: none;
     }
     .choice {
-      padding: 0 3px;
+      padding: 0 5px;
     }
   }
   .moments .now {
-    border-color: var(--accent);
-    color: var(--text);
+    box-shadow: inset 0 -2px var(--accent-text);
   }
 </style>

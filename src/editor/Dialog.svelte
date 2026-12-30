@@ -24,7 +24,7 @@
   onclick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
 >
   <div>
-    <h2>{title}</h2>
+    <h2 class="tall">{title}</h2>
     {@render children()}
   </div>
 </dialog>
@@ -33,20 +33,19 @@
   dialog {
     width: min(480px, calc(100vw - 32px));
     padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
+    border: 0;
+    background: var(--ground);
     color: var(--text);
   }
   .wide {
     width: min(860px, calc(100vw - 32px));
   }
   dialog::backdrop {
-    background: #0008;
+    background: rgb(0 0 0 / 0.7);
   }
   div {
     display: grid;
     gap: 14px;
-    padding: 20px;
+    padding: 20px 22px;
   }
 </style>

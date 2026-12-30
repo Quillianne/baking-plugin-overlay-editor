@@ -1,82 +1,20 @@
-@import "@fontsource/barlow/latin-400.css";
-@import "@fontsource/barlow/latin-500.css";
-@import "@fontsource/barlow/latin-600.css";
-@import "@fontsource/barlow/latin-ext-400.css";
-@import "@fontsource/barlow/latin-ext-600.css";
-@import "@fontsource/barlow-condensed/latin-600.css";
-@import "@fontsource/barlow-condensed/latin-ext-600.css";
+@import "./look.css";
 
-/* The colours of the app. */
 :root {
-  color-scheme: light;
-  --ground: #fbf7f0;
-  --surface: #ffffff;
-  --raised: #f4ecdf;
-  --line: #e2d6c4;
-  --text: #2a211b;
-  --soft: #6d6055;
-  --accent: #eeb040;
-  --on-accent: #261a05;
-  --danger: #b3261e;
   /* On top of any scene, so neither depends on the theme. */
   --select: #1e90ff;
   --guide: #ff3d81;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ground: #181412;
-    --surface: #231d1a;
-    --raised: #2e2723;
-    --line: #3a322d;
-    --text: #f6efe7;
-    --soft: #b9ada1;
-    --accent: #f2b84b;
-    --danger: #ff8a7a;
-  }
-}
-
-* {
-  box-sizing: border-box;
-}
-
 html,
 body {
   height: 100%;
-  margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
 }
 
-body {
-  background: var(--ground);
-  color: var(--text);
-  font: 400 14px/1.4 Barlow, system-ui, sans-serif;
-}
-
-h2 {
-  margin: 0;
-  font: 600 18px/1.2 "Barlow Condensed", system-ui, sans-serif;
-}
-
 h3 {
-  margin: 0;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--soft);
-}
-
-p {
-  margin: 0;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
 }
 
 button {
@@ -84,44 +22,51 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--raised);
+  border: 0;
+  background: var(--button);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--soft);
+  background: var(--button-hover);
 }
 
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.5;
   cursor: default;
 }
 
 button.main {
-  border-color: transparent;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
+}
+
+button.main:hover:not(:disabled) {
+  background: var(--accent-strong);
 }
 
 button.quiet {
   padding: 0;
-  min-width: 32px;
-  border-color: transparent;
+  min-width: 30px;
   background: none;
 }
 
 button.quiet:hover:not(:disabled) {
-  background: var(--raised);
+  background: var(--button-hover);
+}
+
+button[aria-pressed="true"]:hover:not(:disabled),
+button[aria-selected="true"]:hover:not(:disabled) {
+  background: var(--chosen);
 }
 
 button.danger {
-  color: var(--danger);
+  color: var(--bad);
 }
 
 input:not([type="checkbox"], [type="range"], [type="color"]),
@@ -129,11 +74,19 @@ select,
 textarea {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
+  min-height: 30px;
   padding: 4px 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
   background: var(--ground);
+}
+
+select {
+  padding: 0 26px 0 8px;
+  appearance: none;
+  background: var(--ground)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23998c80' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 8px center;
+  text-overflow: ellipsis;
 }
 
 textarea {
@@ -141,26 +94,10 @@ textarea {
   resize: vertical;
 }
 
-input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
 input[type="range"] {
   min-width: 0;
   margin: 0;
   accent-color: var(--accent);
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.soft {
-  color: var(--soft);
 }
 
 .row {

@@ -152,16 +152,16 @@
     <option value="sometimes">{t("sometimes")}</option>
   </select>
   {#if during}
-    <div class="pair">
+    <div class="switches">
       {#each moments as moment (moment)}
-        <label class="row">
+        <label>
+          {t(moment)}
           <input
             type="checkbox"
             {disabled}
             checked={during.includes(moment)}
             onchange={(event) => onchange(toggled(during, moment, event.currentTarget.checked))}
           />
-          {t(moment)}
         </label>
       {/each}
     </div>
@@ -434,14 +434,23 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+  .switches {
+    display: grid;
+    gap: 6px;
+  }
+  .switches label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
   .field {
     display: grid;
     gap: 4px;
   }
   .notice {
     padding: 8px 10px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    background: var(--bad-ground);
     overflow-wrap: anywhere;
   }
 </style>
