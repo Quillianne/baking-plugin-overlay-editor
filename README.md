@@ -19,10 +19,12 @@ overlays with the mouse, and show them in OBS or above the game.
 - Several elements can be selected to change at once the settings they share.
 - Elements can have several appearances, made by any plugin. Changing keeps the place
   and the settings they share.
+- Elements are put in order, and in layers, by dragging their names in the list. The panel
+  can be made wider to read them.
 - Layers hold several elements, to show, hide or lock them together, always or only
   at some moments.
 - Beside the match, there is a waiting screen and a break, with a countdown. They are
-  chosen in the editor or with a Stream Deck, and another plugin can ask for them
+  chosen in the editor, under **On stream**, or with a Stream Deck, and another plugin can ask for them
   between two matches.
 - Without the game, the editor shows an invented match.
 - Scenes can be exported to a file, with their pictures.
