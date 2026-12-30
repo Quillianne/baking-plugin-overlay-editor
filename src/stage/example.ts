@@ -6,6 +6,7 @@ import type { Cover } from "../shared/screen.ts";
 import type { Game } from "./game.ts";
 
 const PHASES: Record<Exclude<Moment, "menu" | Cover>, Match["phase"]> = {
+  freeplay: "playing",
   countdown: "countdown",
   playing: "playing",
   goal: "goal",
@@ -66,12 +67,14 @@ export function exampleState(
     return { connection: "connected", match: null };
   const all = NAMES.map((_, index) => player(index, seconds));
   const first = all[0] as Player;
+  const training = moment === "freeplay";
   // While someone plays, the game may hide the cars of all the others.
-  const players =
-    viewer === "spectator"
+  const players = training
+    ? [first]
+    : viewer === "spectator"
       ? all
       : all.map((one) => (one === first ? one : { ...one, car: { missing: "hidden" as const } }));
-  const running = moment === "playing";
+  const running = moment === "playing" || training;
   const clock = moment === "ended" ? 0 : 204 - (running ? Math.floor(seconds) % 200 : 0);
   return {
     connection: "connected",
@@ -82,10 +85,10 @@ export function exampleState(
       joinedInProgress: false,
       phase: PHASES[moment],
       paused: false,
-      perspective: viewer,
-      localPlayer: viewer === "player" ? first.shortcut : null,
+      perspective: training ? "unknown" : viewer,
+      localPlayer: viewer === "player" && !training ? first.shortcut : null,
       arena: "Stadium_P",
-      playlist: null,
+      playlist: training ? 9 : null,
       clock: { seconds: clock, overtime: false },
       teams: [
         { number: 0, name: "Blue", score: blue, primaryColor: "#1873FF", secondaryColor: "#E5E5E5" },

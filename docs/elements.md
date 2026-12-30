@@ -195,6 +195,8 @@ then put the file in the `web` folder:
   The values replace those of the settings that are already in the file.
 - `waiting` and `paused` are moments too, for what is shown around the matches. The
   scene then needs version `1.4` of `baking.scenes`, in `uses`.
+- `freeplay` is the moment of training, where nothing made for the match is shown. The
+  scene then needs version `1.5` of `baking.scenes`.
 - Layers of the scene can be for some moments of the match only, and for players or
   spectators: a single overlay can follow the match from start to end.
 - A scene can hold elements of other plugins. Without them, the editor says which

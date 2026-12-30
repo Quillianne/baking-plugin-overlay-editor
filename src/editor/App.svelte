@@ -204,7 +204,7 @@
         {/each}
       </div>
       {#if shownTab === "settings"}
-        <div class="scroll"><Inspector {editor} /></div>
+        <div class="scroll"><Inspector {editor} onadd={() => (tab = "add")} /></div>
       {:else}
         <div class="scroll padded">
           {#if shownTab === "add"}
@@ -255,7 +255,7 @@
     </main>
 
     {#if !narrow}
-      <aside class="right"><div class="scroll"><Inspector {editor} /></div></aside>
+      <aside class="right"><div class="scroll"><Inspector {editor} onadd={() => (tab = "add")} /></div></aside>
     {/if}
   </div>
 

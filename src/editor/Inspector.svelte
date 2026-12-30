@@ -2,10 +2,12 @@
   /** What can be changed: the selected items or, without any, the scene. */
   import type { Setting } from "@bakingcore/overlay-elements";
   import {
+    freeplays,
     moments,
     moves,
     pictureId,
     viewers,
+    type Freeplay,
     type Item,
     type Moment,
     type Motion,
@@ -24,7 +26,14 @@
   import NumberField from "./NumberField.svelte";
   import PictureField from "./PictureField.svelte";
 
-  const { editor }: { editor: Editor } = $props();
+  const {
+    editor,
+    onadd,
+  }: {
+    editor: Editor;
+    /** The user is about to choose an element. */
+    onadd: () => void;
+  } = $props();
 
   const selected = $derived(editor.selected);
   /** Its values are the ones shown when several items are selected. */
@@ -356,6 +365,26 @@
         <NumberField label={t("height")} prefix={t("height").slice(0, 1)} unit="px" min={16} max={16384} value={scene.height} onchange={(height) => editor.change({ height: Math.round(height) }, "height")} />
       </div>
     </div>
+  </section>
+  <section>
+    <h3>{t("inFreeplay")}</h3>
+    <p class="soft">{t("inFreeplayHelp")}</p>
+    <select
+      aria-label={t("inFreeplay")}
+      value={scene.freeplay ?? "own"}
+      onchange={(event) => editor.setFreeplay(event.currentTarget.value as Freeplay)}
+    >
+      {#each freeplays as one (one)}<option value={one}>{t(`freeplay_${one}`)}</option>{/each}
+    </select>
+    {#if (scene.freeplay ?? "own") === "own" && !editor.covers("freeplay")}
+      <p class="soft">{t("freeplayEmpty")}</p>
+      <button
+        onclick={() => {
+          editor.addCover("freeplay");
+          onadd();
+        }}>{t("makeOne")}</button
+      >
+    {/if}
   </section>
   <section>
     <h3>{t("backdrop")}</h3>

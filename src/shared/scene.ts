@@ -6,8 +6,8 @@ export const SCENES = "baking.scenes@1";
 /** The page of `baking.json` that shows scenes. Each scene has its own address. */
 export const PAGE = "scene";
 
-/** Those of the match, then the screens shown in its place. */
-export const moments = ["menu", "countdown", "playing", "goal", "replay", "ended", "waiting", "paused"] as const;
+/** Those of the match, then training, and the screens shown in place of the match. */
+export const moments = ["menu", "countdown", "playing", "goal", "replay", "ended", "freeplay", "waiting", "paused"] as const;
 export type Moment = (typeof moments)[number];
 
 /** From where the match is seen: someone who plays, or a camera. */
@@ -88,6 +88,10 @@ export interface Layer {
   motion?: Motion;
 }
 
+/** What a scene shows in freeplay: what was made for it, nothing, or the same as in play. */
+export const freeplays = ["own", "none", "match"] as const;
+export type Freeplay = (typeof freeplays)[number];
+
 export interface Scene {
   id: string;
   name: string;
@@ -98,10 +102,26 @@ export interface Scene {
   items: Item[];
   /** From the oldest to the newest: their order in the scene is that of their items. */
   layers?: Layer[];
+  /** `own` if absent. */
+  freeplay?: Freeplay;
 }
 
 /** The items as they must be shown, once their layers had their say. */
-export function shownItems({ items, layers = [] }: Scene): Item[] {
+export function shownItems({ items, layers = [], freeplay = "own" }: Scene): Item[] {
+  return inFreeplay(withLayers(items, layers), freeplay);
+}
+
+function inFreeplay(items: Item[], freeplay: Freeplay): Item[] {
+  if (freeplay === "own") return items;
+  return items.map((item) => {
+    const { during = moments } = item;
+    const shown = freeplay === "match" && during.includes("playing");
+    if (during.includes("freeplay") === shown) return item;
+    return { ...item, during: moments.filter((one) => (one === "freeplay" ? shown : during.includes(one))) };
+  });
+}
+
+function withLayers(items: Item[], layers: Layer[]): Item[] {
   if (layers.length === 0) return items;
   const byId = new Map(layers.map((layer) => [layer.id, layer]));
   return items.map((item) => {

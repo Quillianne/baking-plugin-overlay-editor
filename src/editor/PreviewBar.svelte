@@ -96,7 +96,7 @@
       display: none;
     }
     .choice {
-      padding: 0 4px;
+      padding: 0 3px;
     }
   }
   .moments .now {
