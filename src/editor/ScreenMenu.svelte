@@ -107,6 +107,7 @@
   /* A choice by hand stays: it must not be forgotten. */
   .held,
   .held:hover:not(:disabled) {
+    --soft: currentColor;
     background: var(--chosen);
     color: var(--on-chosen);
   }
