@@ -10,10 +10,21 @@ export default {
         { value: "mph", label: "mph" },
       ],
     },
+    theme: {
+      type: "choice",
+      default: "plain",
+      label: "Theme",
+      options: [
+        { value: "plain", label: "Plain" },
+        { value: "bold", label: "Bold" },
+        { value: "round", label: "Round" },
+      ],
+    },
     ticks: { type: "number", default: 8, label: "Ticks" },
   },
   mount(root, { props }) {
-    const paint = ({ unit, ticks }) => (root.textContent = `dial ${unit} ${ticks}`);
+    const paint = ({ unit, ticks, theme }) =>
+      (root.textContent = `dial ${unit} ${ticks}${theme === "plain" ? "" : ` ${theme}`}`);
     paint(props);
     return { update: paint };
   },

@@ -113,6 +113,7 @@ const english = {
   failed: "This element has a problem: {message}",
   loading: "Loading…",
   appearance: "Appearance",
+  appearanceHelp: "What is shown, and how it is arranged.",
   appearanceGone:
     "The chosen appearance comes from “{plugin}”, which is not installed or is turned off. It comes back with it.",
   position: "Position",
@@ -307,6 +308,7 @@ const french: Record<Key, string> = {
   failed: "Cet élément a un problème : {message}",
   loading: "Chargement…",
   appearance: "Apparence",
+  appearanceHelp: "Ce qui est affiché, et sa disposition.",
   appearanceGone:
     "L’apparence choisie vient de « {plugin} », qui n’est pas installé ou est désactivé. Elle reviendra avec lui.",
   position: "Position",

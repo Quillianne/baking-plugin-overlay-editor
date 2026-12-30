@@ -162,6 +162,10 @@ losing the place, the size or the layer.
 - When the plugin of the variant is absent, scenes show the original.
 - `variantOf` names an original, not another variant.
 
+An appearance decides what is shown and how it is arranged. For styles, such as shapes,
+colours and fonts, use a `choice` named `theme`: the editor shows a picture of the element for
+each option, next to the appearances.
+
 ## Offer a complete overlay
 
 A plugin can also offer whole scenes. Users find them under **New scene**, and get a
