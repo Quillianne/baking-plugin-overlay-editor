@@ -23,6 +23,8 @@ overlays with the mouse, and show them in OBS or above the game.
   can be made wider to read them.
 - Layers hold several elements, to show, hide or lock them together, always or only
   at some moments.
+- In freeplay and custom training, a scene shows what was made for them, nothing at all, or
+  the same as in a match.
 - Beside the match, there is a waiting screen and a break, with a countdown. They are
   chosen in the editor, under **On stream**, or with a Stream Deck, and another plugin can ask for them
   between two matches.
