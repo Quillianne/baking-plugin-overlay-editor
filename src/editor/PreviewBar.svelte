@@ -75,11 +75,6 @@
     background: var(--raised);
   }
   /* Everything stays on one line. */
-  @container (max-width: 860px) {
-    .play span {
-      display: none;
-    }
-  }
   .choice {
     padding: 0 7px;
   }
@@ -95,6 +90,14 @@
     background: var(--accent);
     color: var(--on-accent);
     font-weight: 600;
+  }
+  @container (max-width: 1080px) {
+    .play span {
+      display: none;
+    }
+    .choice {
+      padding: 0 4px;
+    }
   }
   .moments .now {
     border-color: var(--accent);
