@@ -186,6 +186,11 @@ then put the file in the `web` folder:
 - The scene takes the name of the template. In the file, the names of layers and
   elements, and the texts in `props`, can be given per language:
   `{ "en": "Victory", "fr": "Victoire" }`.
+- `looks` offers the same scene with other settings, each with its title and its
+  picture: `[{ "title": "Dark", "picture": "dark.webp", "props": { "theme": "dark" } }]`.
+  The values replace those of the settings that are already in the file.
+- Layers of the scene can be for some moments of the match only, and for players or
+  spectators: a single overlay can follow the match from start to end.
 - A scene can hold elements of other plugins. Without them, the editor says which
   plugin is missing.
 - Changing a template later does not change the scenes made from it.

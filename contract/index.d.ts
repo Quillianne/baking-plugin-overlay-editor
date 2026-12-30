@@ -35,6 +35,15 @@ export interface TemplateEntry {
   scene: string;
   /** What it looks like, relative to the `web` folder. */
   picture?: string;
+  /** The same overlay with other settings, such as each theme. Users choose one. */
+  looks?: TemplateLook[];
+}
+
+export interface TemplateLook {
+  title: Text;
+  picture?: string;
+  /** Values for the settings that the items of the file already have. */
+  props: Record<string, unknown>;
 }
 
 export interface Size {

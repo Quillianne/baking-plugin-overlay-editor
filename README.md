@@ -10,7 +10,10 @@ overlays with the mouse, and show them in OBS or above the game.
 - Text, pictures and shapes come with it. Other plugins add their own elements,
   such as a score or the boost of players.
 - An element can be shown only at some moments: in play, during a goal replay, in
-  the menus...
+  the menus... and only when you play, or when you watch. It can be animated when it
+  comes and goes.
+- The preview stays at any moment, or plays a whole goal: the goal, its replay and the
+  kick-off.
 - A new scene can start from a ready-made overlay. Any plugin can offer some, and
   everything in them can be changed.
 - Several elements can be selected to change at once the settings they share.

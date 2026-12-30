@@ -89,6 +89,24 @@
           "description": "What it looks like, relative to the `web` folder. Best at 16:9, and at least 640 pixels wide.",
           "$ref": "#/$defs/file",
           "pattern": "\\.(svg|png|jpg|webp)$"
+        },
+        "looks": {
+          "description": "The same overlay with other settings, such as each theme. Users choose one of them.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": ["title", "props"],
+            "properties": {
+              "title": { "$ref": "#/$defs/text" },
+              "picture": { "$ref": "#/$defs/file", "pattern": "\\.(svg|png|jpg|webp)$" },
+              "props": {
+                "description": "Values for the settings that the items of the file already have.",
+                "type": "object"
+              }
+            }
+          }
         }
       },
       "$defs": {
