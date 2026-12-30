@@ -79,6 +79,54 @@
           "height": 120
         }
       }
+    },
+    {
+      "point": "baking.stream-deck@1/keys",
+      "entry": {
+        "group": {
+          "en": "Overlays",
+          "fr": "Overlays"
+        },
+        "state": "baking.scenes@1/keys",
+        "press": "baking.scenes@1/pressKey",
+        "keys": [
+          {
+            "id": "auto",
+            "title": {
+              "en": "Automatic screen",
+              "fr": "Écran automatique"
+            }
+          },
+          {
+            "id": "waiting",
+            "title": {
+              "en": "Waiting screen",
+              "fr": "Écran d’attente"
+            }
+          },
+          {
+            "id": "paused",
+            "title": {
+              "en": "Break screen",
+              "fr": "Écran de pause"
+            }
+          },
+          {
+            "id": "match",
+            "title": {
+              "en": "Match screen",
+              "fr": "Écran du match"
+            }
+          },
+          {
+            "id": "countdown",
+            "title": {
+              "en": "Countdown",
+              "fr": "Compte à rebours"
+            }
+          }
+        ]
+      }
     }
   ]
 }
