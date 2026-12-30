@@ -189,6 +189,8 @@ then put the file in the `web` folder:
 - `looks` offers the same scene with other settings, each with its title and its
   picture: `[{ "title": "Dark", "picture": "dark.webp", "props": { "theme": "dark" } }]`.
   The values replace those of the settings that are already in the file.
+- `waiting` and `paused` are moments too, for what is shown around the matches. The
+  scene then needs version `1.4` of `baking.scenes`, in `uses`.
 - Layers of the scene can be for some moments of the match only, and for players or
   spectators: a single overlay can follow the match from start to end.
 - A scene can hold elements of other plugins. Without them, the editor says which
@@ -219,3 +221,21 @@ It is [on npm](https://www.npmjs.com/package/@bakingcore/overlay-elements), unde
 MIT licence: `npm install --save-dev @bakingcore/overlay-elements @bakingcore/sdk`.
 Browsers do not find packages by name, so bundle your module, for example with
 esbuild or Vite. Keep the name of the file the same from one version to the next.
+
+## The waiting screen and the break
+
+The item `screen` of the contract `baking.scenes`, since version `1.4`, says what
+scenes show around the matches:
+
+| | |
+| --- | --- |
+| `mode` | What the user chose: `waiting`, `paused`, `match`, or `auto` |
+| `asked` | What a plugin asks for: `waiting`, `paused` or `null`. It only counts in `auto`, while no match is in progress |
+| `until` | When the countdown ends, in milliseconds since 1970, or `null` |
+
+- `showScreen` is for a plugin that acts by itself, such as one that follows a series
+  of matches. The user always has the last word.
+- `chooseScreen` is for a button or a key that the user presses.
+- `setCountdown` starts or removes the countdown.
+
+Nothing is kept when the app starts again: watch `screen` to ask again.
