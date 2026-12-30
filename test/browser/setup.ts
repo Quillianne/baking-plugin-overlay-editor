@@ -123,8 +123,8 @@ export class EditorPage {
     await mouse.up();
   }
 
-  /** The first scene, once everything is saved. */
-  async saved(): Promise<Scene> {
+  /** A scene, the first one by default, once everything is saved. */
+  async saved(index = 0): Promise<Scene> {
     await expect(this.page.getByRole("status")).toHaveText("Saved");
     const list = await new Promise<{ id: string }[]>((resolve) => {
       const stop = this.baking.watch<{ id: string }[]>("baking.scenes@1/list", (value) => {
@@ -133,7 +133,7 @@ export class EditorPage {
       });
     });
     const { scene } = await this.baking.call<{ scene: Scene }>("baking.scenes@1/read", {
-      id: list[0]?.id,
+      id: list[index]?.id,
     });
     return scene;
   }

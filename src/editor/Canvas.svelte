@@ -135,7 +135,11 @@
   };
 
   function hit(at: Point): Item | undefined {
-    return visible.findLast((item) => !item.locked && contains(item, at));
+    const under = visible.filter((item) => !item.locked && contains(item, at));
+    // What fills the scene, such as a transition, must not hide the others.
+    const fills = ({ width, height }: Item) =>
+      scene !== undefined && width >= scene.width && height >= scene.height;
+    return under.findLast((item) => !fills(item)) ?? under.at(-1);
   }
 
   /** Follows the mouse from a press until it is released. */

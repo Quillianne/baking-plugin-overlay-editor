@@ -1,5 +1,6 @@
 <script lang="ts">
   /** An empty scene, or one of the overlays that plugins offer. */
+  import type { TemplateLook } from "@bakingcore/overlay-elements";
   import Dialog from "./Dialog.svelte";
   import type { Editor } from "./editor.svelte.ts";
   import { inLanguage, t } from "./language.ts";
@@ -9,9 +10,14 @@
     editor: Editor;
     onclose: () => void;
     /** Without a template, the scene is empty. */
-    onchoose: (template?: TemplateOffer) => void;
+    onchoose: (template?: TemplateOffer, look?: TemplateLook) => void;
   }
   const { editor, onclose, onchoose }: Props = $props();
+
+  const keyOf = ({ plugin, entry }: TemplateOffer) => `${plugin}/${entry.id}`;
+  const alone = $derived(editor.templates.filter(({ entry }) => !entry.looks));
+  /** Those that exist in several looks have their own part. */
+  const families = $derived(editor.templates.filter(({ entry }) => entry.looks));
 </script>
 
 {#snippet card(title: string, about: string, from: string, picture: string | undefined, action: () => void)}
@@ -31,7 +37,7 @@
   <p class="soft">{t("templatesHelp")}</p>
   <div class="cards">
     {@render card(t("emptyScene"), t("emptySceneHelp"), "", undefined, () => onchoose())}
-    {#each editor.templates as template (`${template.plugin}/${template.entry.id}`)}
+    {#each alone as template (keyOf(template))}
       {const { title, description, picture } = $derived(template.entry)}
       {@render card(
         inLanguage(title),
@@ -42,9 +48,36 @@
       )}
     {/each}
   </div>
+  {#each families as template (keyOf(template))}
+    {const { title, description, looks = [] } = $derived(template.entry)}
+    <section aria-label={inLanguage(title)}>
+      <h3>{inLanguage(title)}</h3>
+      {#if description}<p class="soft">{inLanguage(description)}</p>{/if}
+      <div class="cards">
+        {#each looks as look, index (index)}
+          {@render card(
+            inLanguage(look.title),
+            "",
+            "",
+            look.picture && template.baseUrl + look.picture,
+            () => onchoose(template, look),
+          )}
+        {/each}
+      </div>
+      <p class="soft">{template.pluginName}</p>
+    </section>
+  {/each}
 </Dialog>
 
 <style>
+  section {
+    display: grid;
+    gap: 8px;
+  }
+  h3 {
+    font-size: 15px;
+    color: var(--text);
+  }
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));

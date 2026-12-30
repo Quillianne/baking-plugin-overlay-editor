@@ -38,3 +38,17 @@ test("says when a ready-made overlay cannot be opened", async ({ editor, page })
   await page.getByRole("dialog").getByRole("button", { name: "Broken" }).click();
   await expect(page.getByRole("alert")).toContainText("“Broken” could not be opened.");
 });
+
+test("a ready-made overlay can have several looks", async ({ editor, page }) => {
+  await page.getByRole("button", { name: "New scene" }).click();
+  const family = page.getByRole("region", { name: "In colours" });
+  await expect(family.getByRole("button")).toHaveText(["Blue", "Green"]);
+  await family.getByRole("button", { name: "Blue" }).click();
+  await expect(page.locator(".scenes option:checked")).toHaveText("In colours");
+  const { items } = await editor.saved(1);
+  // Only the first one had a colour, and none has a slant.
+  expect(items.map(({ props }) => props)).toEqual([
+    { text: "Ready", color: "#0000ff" },
+    { text: "Set" },
+  ]);
+});

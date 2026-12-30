@@ -1,8 +1,8 @@
 /** Overlays that plugins offer. A chosen one becomes a scene like the others. */
 
-import type { TemplateEntry, Text } from "@bakingcore/overlay-elements";
+import type { TemplateEntry, TemplateLook, Text } from "@bakingcore/overlay-elements";
 import type { Baking, ExtensionEntry } from "@bakingcore/sdk";
-import type { Scene } from "../shared/scene.ts";
+import type { Saved, Scene } from "../shared/scene.ts";
 import { readScene } from "./exchange.ts";
 import { inLanguage } from "./language.ts";
 
@@ -26,17 +26,56 @@ const inOne = <T extends object>(values: T): T =>
 export function inOneLanguage(scene: Scene): Scene {
   return {
     ...scene,
-    items: scene.items.map((item) => inOne({ ...item, props: inOne(item.props) })),
+    items: scene.items.map((item) =>
+      inOne({
+        ...item,
+        props: inOne(item.props),
+        ...(item.variants && {
+          variants: Object.fromEntries(
+            Object.entries(item.variants).map(([key, saved]) => [
+              key,
+              { ...saved, props: inOne(saved.props) },
+            ]),
+          ),
+        }),
+      }),
+    ),
     ...(scene.layers && { layers: scene.layers.map(inOne) }),
+  };
+}
+
+/** Only replaces settings that are already there: others may not know them. */
+export function dress(scene: Scene, look: TemplateLook | undefined): Scene {
+  if (!look) return scene;
+  const over = <T extends Saved>(saved: T): T => ({
+    ...saved,
+    props: Object.fromEntries(
+      Object.entries(saved.props).map(([name, value]) => [
+        name,
+        Object.hasOwn(look.props, name) ? look.props[name] : value,
+      ]),
+    ),
+  });
+  return {
+    ...scene,
+    items: scene.items.map((item) => ({
+      ...over(item),
+      ...(item.variants && {
+        variants: Object.fromEntries(
+          Object.entries(item.variants).map(([key, saved]) => [key, over(saved)]),
+        ),
+      }),
+    })),
   };
 }
 
 export async function readTemplate(
   baking: Baking,
   { baseUrl, entry }: TemplateOffer,
+  look?: TemplateLook,
 ): Promise<Scene> {
   const answer = await fetch(baseUrl + entry.scene);
   if (!answer.ok) throw new Error(`${entry.scene}: ${answer.status}`);
   const scene = await readScene(baking, await answer.text());
-  return { ...inOneLanguage(scene), name: inLanguage(entry.title) };
+  return { ...dress(inOneLanguage(scene), look), name: inLanguage(entry.title) };
 }

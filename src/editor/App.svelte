@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { TemplateLook } from "@bakingcore/overlay-elements";
   import type { Baking } from "@bakingcore/sdk";
   import Canvas from "./Canvas.svelte";
   import Dialog from "./Dialog.svelte";
@@ -66,12 +67,12 @@
     else void attempt(() => editor.create());
   }
 
-  async function start(template?: TemplateOffer) {
+  async function start(template?: TemplateOffer, look?: TemplateLook) {
     dialog = undefined;
     if (!template) return attempt(() => editor.create());
     await attempt(
       async () => {
-        const scene = await readTemplate(baking, template);
+        const scene = await readTemplate(baking, template, look);
         await editor.create({ ...scene, name: editor.freeName(scene.name) });
       },
       t("templateFailed", { name: inLanguage(template.entry.title) }),
