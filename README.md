@@ -70,8 +70,8 @@ the pages reload by themselves.
 GPL-3.0-or-later, see [LICENSE](LICENSE). The `contract` and `examples` folders,
 which elements are built from, are under the MIT licence.
 
-The package also has the Barlow font, under the SIL Open Font License, and Svelte, under
-the MIT licence. Their texts are in its folder `dist/web/licenses`.
+The package also has the Barlow and Anton fonts, under the SIL Open Font License, and Svelte,
+under the MIT licence. Their texts are in its folder `dist/web/licenses`.
 
 As an additional permission under section 7 of the GPL, an element that only uses
 the contract `baking.overlay-editor` may be under any licence, even though it runs in the
