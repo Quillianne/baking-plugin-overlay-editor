@@ -3,7 +3,7 @@
 A plugin for [BakingCore](https://github.com/Quillianne/BakingCore) to build
 overlays with the mouse, and show them in OBS or above the game.
 
-![The editor, with a title and the speed of the ball](docs/editor.png)
+![The editor, with an overlay made of elements from several plugins](docs/editor.png)
 
 - Each overlay has its own address, to add to OBS as a browser source. It follows
   the editor: no need to reload anything.
