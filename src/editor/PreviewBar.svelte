@@ -66,7 +66,7 @@
     gap: 4px;
   }
   .preview {
-    gap: 8px;
+    gap: 6px;
   }
   .moments {
     gap: 2px;
@@ -75,7 +75,7 @@
     background: var(--raised);
   }
   .choice {
-    padding: 0 10px;
+    padding: 0 7px;
   }
   .moments .choice {
     min-height: 28px;
