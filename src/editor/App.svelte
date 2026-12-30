@@ -8,6 +8,7 @@
   import Icon from "./Icon.svelte";
   import Inspector from "./Inspector.svelte";
   import { shortcut } from "./keys.ts";
+  import type { Scene } from "../shared/scene.ts";
   import { inLanguage, t } from "./language.ts";
   import Layers from "./Layers.svelte";
   import NewScene from "./NewScene.svelte";
@@ -42,6 +43,7 @@
   /** On a narrow page, one column holds everything that is around the scene. */
   let width = $state(window.innerWidth);
   const narrow = $derived(width < 900);
+  let footer = $state(Infinity);
   const PANEL = { min: 200, usual: 240, max: 520 };
   let panel = $state(PANEL.usual);
   void editor.baking.storage.get<number>("editor/panel").then((saved) => {
@@ -154,6 +156,15 @@
   <button class="quiet" title={label} aria-label={label} {disabled} onclick={action}><Icon name={icon} /></button>
 {/snippet}
 
+{#snippet zooms(scene: Scene)}
+  <div class="zooms">
+    {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
+    <span class="zoom">{Math.round(view.zoom * 100)} %</span>
+    {@render button("plus", t("zoomIn"), () => view.zoomBy(1.25))}
+    {@render button("fit", `${t("fit")} (${ctrl}+0)`, () => view.fit(scene))}
+  </div>
+{/snippet}
+
 <input bind:this={picker} type="file" accept=".json,application/json" hidden onchange={importFile} />
 
 {#if editor.loaded && !editor.scene && editor.scenes.length === 0}
@@ -198,6 +209,11 @@
       <span class="line"></span>
       {@render button("undo", `${t("undo")} (${ctrl}+Z)`, () => editor.undo(), !editor.canUndo)}
       {@render button("redo", `${t("redo")} (${ctrl}+${t("shift")}+Z)`, () => editor.redo(), !editor.canRedo)}
+      {#if !narrow}
+        <span class="line"></span>
+        {@render zooms(scene)}
+        {@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}
+      {/if}
       <span class="state soft" role="status">
         {saving.is === "saving" ? t("saving") : saving.is === "saved" ? t("saved") : ""}
       </span>
@@ -250,15 +266,9 @@
         </div>
       {/if}
       <Canvas bind:this={canvas} {editor} {view} {renewed} />
-      <footer>
-        <PreviewBar {editor} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
-        <div class="zooms">
-          {#if !narrow}{@render button("keyboard", t("shortcuts"), () => (dialog = "shortcuts"))}{/if}
-          {@render button("minus", t("zoomOut"), () => view.zoomBy(0.8))}
-          <span class="zoom">{Math.round(view.zoom * 100)} %</span>
-          {@render button("plus", t("zoomIn"), () => view.zoomBy(1.25))}
-          {@render button("fit", `${t("fit")} (${ctrl}+0)`, () => view.fit(scene))}
-        </div>
+      <footer bind:clientWidth={footer}>
+        <PreviewBar {editor} short={footer < 700} ongoal={() => canvas?.tell({ type: "goal", viewer: editor.chosen.viewer })} />
+        {#if narrow}{@render zooms(scene)}{/if}
       </footer>
     </main>
 
@@ -455,7 +465,10 @@
   }
   .zooms {
     display: flex;
+    flex: none;
     align-items: center;
+  }
+  footer .zooms {
     margin-left: auto;
   }
   .zoom {
