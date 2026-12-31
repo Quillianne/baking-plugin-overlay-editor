@@ -123,6 +123,14 @@
     return moments.filter((one) => (one === moment ? on : during.includes(one)));
   }
 
+  let sceneName = $state<HTMLInputElement>();
+
+  /** Selects the name of the scene, which is only here when nothing is selected. */
+  export function editName() {
+    sceneName?.focus();
+    sceneName?.select();
+  }
+
   const USUAL: Motion = { in: "fade", out: "fade", duration: 400 };
   const BACKDROPS = ["dark", "light", "grid"] as const;
 </script>
@@ -348,6 +356,7 @@
     <label class="field">
       {t("name")}
       <input
+        bind:this={sceneName}
         type="text"
         maxlength="100"
         value={scene.name}

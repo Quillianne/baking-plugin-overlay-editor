@@ -178,6 +178,23 @@ test("orders, hides, locks and renames in the layers", async ({ editor, page }) 
   await expect(page.getByRole("heading", { name: "Overlay" })).toBeVisible();
 });
 
+for (const width of [1280, 800]) {
+  test(`the menu goes to the name of the overlay, on a page of ${width} pixels`, async ({
+    editor,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await editor.add("Text");
+    await page.getByRole("button", { name: "Overlay", exact: true }).click();
+    await page.getByRole("button", { name: "Rename" }).click();
+    await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
+    // The old name is selected: typing replaces it.
+    await page.keyboard.type("Final");
+    expect((await editor.saved()).name).toBe("Final");
+    await expect(page.getByLabel("Overlays").locator("option:checked")).toHaveText("Final");
+  });
+}
+
 test("a picture is kept, and follows the scene in its file", async ({ editor, page }) => {
   await editor.add("Picture");
   const buffer = Buffer.from(
