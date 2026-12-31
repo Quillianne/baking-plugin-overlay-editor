@@ -1,8 +1,13 @@
 html,
 body {
   margin: 0;
-  overflow: hidden;
   background: transparent;
+}
+
+/* Not on the body, which is as high as the scene before it is enlarged, and would
+   cut it on a larger screen. */
+html {
+  overflow: hidden;
 }
 
 #stage {

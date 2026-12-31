@@ -38,3 +38,15 @@ test("the page for OBS follows the match and the editor", async ({ editor, page,
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await expect(editor.items).toHaveCount(1);
 });
+
+test("fills a screen larger than the overlay, down to the bottom", async ({ editor, context }) => {
+  await editor.add("Shape");
+  const { id } = await editor.saved();
+  const scene = await context.newPage();
+  await scene.setViewportSize({ width: 2560, height: 1440 });
+  await scene.goto(await editor.baking.pages.address("scene", id));
+  await expect(scene.locator(".item")).toBeVisible();
+  // What is really there: the size of an element does not tell that it is cut.
+  const last = () => scene.evaluate(() => document.elementFromPoint(20, innerHeight - 1)?.id);
+  await expect.poll(last).toBe("stage");
+});
