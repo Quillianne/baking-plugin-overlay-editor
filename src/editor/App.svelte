@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TemplateLook } from "@bakingcore/overlay-elements";
   import type { Baking } from "@bakingcore/sdk";
+  import { tick } from "svelte";
   import Canvas from "./Canvas.svelte";
   import Dialog from "./Dialog.svelte";
   import { Editor } from "./editor.svelte.ts";
@@ -34,6 +35,8 @@
   const view = new View();
 
   let canvas = $state<Canvas>();
+  /** The one on screen: beside the scene, or in the column of a narrow page. */
+  let inspector = $state<Inspector>();
   // svelte-ignore state_referenced_locally
   let dialog = $state<"new" | "obs" | "delete" | "shortcuts" | undefined>(create ? "new" : undefined);
   let menu = $state(false);
@@ -79,6 +82,14 @@
       async () => editor.create(await readScene(baking, await file.text())),
       t("importFailed"),
     );
+  }
+
+  /** Goes to the name of the scene, ready to type another one. */
+  async function rename() {
+    editor.select([]);
+    if (narrow) tab = "settings";
+    await tick();
+    inspector?.editName();
   }
 
   /** Asks what to start from, unless there is nothing to choose. */
@@ -198,7 +209,7 @@
         </button>
         {#if menu}
           <div class="list" role="presentation" onclick={() => (menu = false)}>
-            <button class="quiet" onclick={() => { editor.select([]); tab = "settings"; }}>{t("rename")}</button>
+            <button class="quiet" onclick={rename}>{t("rename")}</button>
             <button class="quiet" onclick={() => attempt(() => editor.duplicateScene())}>{t("duplicate")}</button>
             <button class="quiet" onclick={() => attempt(() => exportScene(baking, scene))}>{t("export")}</button>
             <button class="quiet" onclick={() => picker.click()}>{t("import")}</button>
@@ -228,7 +239,7 @@
         {/each}
       </div>
       {#if shownTab === "settings"}
-        <div class="scroll"><Inspector {editor} onadd={() => (tab = "add")} /></div>
+        <div class="scroll"><Inspector bind:this={inspector} {editor} onadd={() => (tab = "add")} /></div>
       {:else}
         <div class="scroll padded">
           {#if shownTab === "add"}
@@ -273,7 +284,7 @@
     </main>
 
     {#if !narrow}
-      <aside class="right"><div class="scroll"><Inspector {editor} onadd={() => (tab = "add")} /></div></aside>
+      <aside class="right"><div class="scroll"><Inspector bind:this={inspector} {editor} onadd={() => (tab = "add")} /></div></aside>
     {/if}
   </div>
 
